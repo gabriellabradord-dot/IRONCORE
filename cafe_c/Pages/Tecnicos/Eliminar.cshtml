@@ -1,0 +1,104 @@
+@page "{id:int}"
+@model CafeC.Pages.Tecnicos.EliminarModel
+@{
+    ViewData["Title"] = "Eliminar técnico";
+    ViewData["Eyebrow"] = "Equipo humano";
+    var tecnico = Model.Tecnico;
+    var bloqueado = Model.ServiciosAsignados > 0;
+    var claseIcono = bloqueado ? "avatar" : "danger-icon";
+    var estiloIcono = bloqueado
+        ? "width:54px;height:54px;flex:0 0 54px;border-radius:16px;font-size:1rem;"
+        : null;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="Index">Técnicos</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@tecnico.Nombre</li>
+    </ol>
+</nav>
+
+<div class="page-head">
+    <div>
+        <h2>Eliminar técnico</h2>
+        <p>Verifica las asignaciones antes de retirar a este especialista del sistema.</p>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <section class="panel @(bloqueado ? "" : "danger-panel")">
+            <div class="panel__body">
+                <div class="d-flex gap-3 align-items-start mb-3">
+                    <span class="@claseIcono" style="@estiloIcono">
+                        @if (bloqueado)
+                        {
+                            @tecnico.Iniciales
+                        }
+                        else
+                        {
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        }
+                    </span>
+                    <div>
+                        <h3 style="font-size:1.05rem;margin:0 0 4px;">
+                            @(bloqueado ? "No es posible eliminar este técnico" : "¿Seguro que deseas eliminar este técnico?")
+                        </h3>
+                        <p style="font-size:.82rem;color:var(--gc-muted);margin:0;">
+                            @if (bloqueado)
+                            {
+                                <text>El técnico tiene mantenimientos asignados. Reasígnalos a otro especialista antes de eliminarlo.</text>
+                            }
+                            else
+                            {
+                                <text>El registro se borrará de forma permanente. No se puede deshacer.</text>
+                            }
+                        </p>
+                    </div>
+                </div>
+
+                <div class="record-preview">
+                    <span class="avatar avatar--neon" style="width:64px;height:64px;flex:0 0 64px;border-radius:18px;font-size:1.05rem;">@tecnico.Iniciales</span>
+                    <div class="flex-grow-1">
+                        <p style="font-size:1rem;font-weight:600;margin:0 0 4px;">@tecnico.Nombre</p>
+                        <span style="font-size:.76rem;color:var(--gc-orange-2);">@tecnico.Especialidad</span>
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            <span class="chip"><i class="fa-solid fa-hashtag"></i> TEC-@tecnico.Id.ToString("D3")</span>
+                            <span class="chip"><i class="fa-solid fa-screwdriver-wrench"></i> @Model.ServiciosAsignados servicios</span>
+                        </div>
+                    </div>
+                </div>
+
+                @if (bloqueado)
+                {
+                    <div class="alert alert-warning">
+                        <i class="fa-solid fa-lock"></i>
+                        <span>
+                            Este técnico está referenciado en <strong>@Model.ServiciosAsignados mantenimiento(s)</strong>.
+                            Por integridad de los datos, primero debes reasignar esos servicios desde el módulo de mantenimientos.
+                        </span>
+                    </div>
+                }
+
+                <form method="post" asp-route-id="@tecnico.Id">
+                    <div class="form-actions" style="margin:20px -22px -22px;border-radius:0 0 var(--gc-radius) var(--gc-radius);">
+                        <a asp-page="Index" class="btn btn-ghost"><i class="fa-solid fa-arrow-left"></i> Volver</a>
+                        @if (bloqueado)
+                        {
+                            <a asp-page="/Mantenimientos/Index" class="btn btn-accent">
+                                <i class="fa-solid fa-arrow-right-arrow-left"></i> Reasignar servicios
+                            </a>
+                        }
+                        else
+                        {
+                            <button type="submit" class="btn btn-danger-soft"
+                                    data-confirm="¿Eliminar definitivamente al técnico «@tecnico.Nombre»?">
+                                <i class="fa-solid fa-trash-can"></i> Sí, eliminar técnico
+                            </button>
+                        }
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>

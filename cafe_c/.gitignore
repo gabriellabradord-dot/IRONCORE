@@ -1,0 +1,19 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.idea/
+
+# Logs
+*.log
+
+# SQLite (se regenera con las migraciones + seed)
+# cafecore.db
+# cafecore.db-shm
+# cafecore.db-wal
+
+# SO
+.DS_Store
+Thumbs.db

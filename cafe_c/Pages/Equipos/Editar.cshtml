@@ -1,0 +1,65 @@
+@page "{id:int}"
+@model CafeC.Pages.Equipos.EditarModel
+@{
+    ViewData["Title"] = "Editar equipo";
+    ViewData["Eyebrow"] = "Inventario";
+    ViewData.TemplateInfo.HtmlFieldPrefix = "Equipo";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="Index">Equipos</a></li>
+        <li class="breadcrumb-item"><a asp-page="Detalles" asp-route-id="@Model.Equipo.Id">@Model.Equipo.Nombre</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Editar</li>
+    </ol>
+</nav>
+
+<div class="page-head">
+    <div>
+        <h2>Editar equipo</h2>
+        <p>Actualiza la información de <strong style="color:#fff;">@Model.Equipo.Nombre</strong> y mantén el inventario al día.</p>
+    </div>
+</div>
+
+<div class="form-page">
+    <form method="post" asp-route-id="@Model.Equipo.Id" class="panel" novalidate>
+        <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+        <partial name="_EquipoForm" model="Model.Equipo" />
+        <div class="form-actions">
+            <a asp-page="Detalles" asp-route-id="@Model.Equipo.Id" class="btn btn-ghost"><i class="fa-solid fa-arrow-left"></i> Cancelar</a>
+            <button type="submit" class="btn btn-accent">
+                <i class="fa-solid fa-floppy-disk"></i> Guardar cambios
+            </button>
+        </div>
+    </form>
+
+    <aside class="side-panel">
+        <div class="panel">
+            <div class="panel__head">
+                <h2 class="panel__title"><i class="fa-solid fa-circle-info"></i> Ficha del equipo</h2>
+            </div>
+            <div class="panel__body">
+                <div class="summary-item"><span>Código</span><strong>EQ-@Model.Equipo.Id.ToString("D3")</strong></div>
+                <div class="summary-item"><span>Estado actual</span><strong>@Model.Equipo.Estado.ToDisplayName()</strong></div>
+                <div class="summary-item"><span>Adquisición</span><strong>@Model.Equipo.FechaAdquisicion.ToString("dd/MM/yyyy")</strong></div>
+                <div class="summary-item"><span>Marca</span><strong>@Model.Equipo.Marca</strong></div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel__head">
+                <h2 class="panel__title"><i class="fa-solid fa-triangle-exclamation"></i> Ten en cuenta</h2>
+            </div>
+            <div class="panel__body">
+                <ul class="tip-list">
+                    <li><i class="fa-solid fa-circle-info"></i><span>Cambiar el estado manualmente no altera el historial de mantenimientos.</span></li>
+                    <li><i class="fa-solid fa-circle-info"></i><span>Si el equipo está fuera de servicio, el sistema no lo reactivará automáticamente.</span></li>
+                </ul>
+            </div>
+        </div>
+    </aside>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

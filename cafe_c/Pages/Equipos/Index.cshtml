@@ -1,0 +1,101 @@
+@page
+@model CafeC.Pages.Equipos.IndexModel
+@{
+    ViewData["Title"] = "Equipos";
+    ViewData["Eyebrow"] = "Inventario";
+}
+
+<div class="page-head">
+    <div>
+        <h2>Inventario de equipos</h2>
+        <p>Administra las máquinas de la cafetería, su estado operativo y el historial de mantenimiento de cada una.</p>
+    </div>
+    <div class="page-head__actions">
+        <a asp-page="Crear" class="btn btn-accent">
+            <i class="fa-solid fa-plus"></i> Nuevo equipo
+        </a>
+    </div>
+</div>
+
+<form method="get" class="filter-bar">
+    <div class="filter-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="search" name="Buscar" value="@Model.Buscar" class="form-control" placeholder="Buscar por nombre o marca…" aria-label="Buscar equipos" />
+    </div>
+    <select name="Estado" class="form-select" aria-label="Filtrar por estado">
+        <option value="">Todos los estados</option>
+        @foreach (var estado in Enum.GetValues<EstadoEquipo>())
+        {
+            <option value="@estado" selected="@(Model.Estado == estado)">@estado.ToDisplayName()</option>
+        }
+    </select>
+    <button type="submit" class="btn btn-ghost"><i class="fa-solid fa-filter"></i> Filtrar</button>
+    @if (!string.IsNullOrWhiteSpace(Model.Buscar) || Model.Estado.HasValue)
+    {
+        <a asp-page="Index" class="btn btn-ghost" title="Limpiar filtros"><i class="fa-solid fa-xmark"></i></a>
+    }
+    <span class="filter-count">
+        <strong>@Model.Equipos.Count</strong> de @Model.TotalInventario equipos · <strong>@Model.Operativos</strong> operativos
+    </span>
+</form>
+
+@if (Model.Equipos.Count == 0)
+{
+    <div class="panel">
+        <div class="empty-state">
+            <span class="empty-state__icon"><i class="fa-solid fa-mug-hot"></i></span>
+            <h3>No encontramos equipos</h3>
+            <p>
+                @if (!string.IsNullOrWhiteSpace(Model.Buscar) || Model.Estado.HasValue)
+                {
+                    <text>Prueba con otro término de búsqueda o cambia el filtro de estado.</text>
+                }
+                else
+                {
+                    <text>Aún no hay equipos registrados. Agrega el primero para empezar a programar mantenimientos.</text>
+                }
+            </p>
+            <a asp-page="Crear" class="btn btn-accent btn-sm"><i class="fa-solid fa-plus"></i> Nuevo equipo</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="equipment-grid">
+        @foreach (var equipo in Model.Equipos)
+        {
+            var ultimo = equipo.Mantenimientos.OrderByDescending(m => m.Fecha).FirstOrDefault();
+            <article class="equipment-card">
+                <div class="equipment-card__media">
+                    <img src="@equipo.ImagenUrlOrDefault" alt="@equipo.Nombre" data-img-fallback decoding="async" />
+                    <span class="@equipo.Estado.BadgeClass() equipment-card__badge">
+                        <i class="@equipo.Estado.IconClass()"></i> @equipo.Estado.ToDisplayName()
+                    </span>
+                </div>
+                <div class="equipment-card__body">
+                    <span class="equipment-card__brand">@equipo.Marca</span>
+                    <h3 class="equipment-card__name">
+                        <a asp-page="Detalles" asp-route-id="@equipo.Id">@equipo.Nombre</a>
+                    </h3>
+                    <div class="equipment-card__meta">
+                        <span><i class="fa-solid fa-hashtag"></i> EQ-@equipo.Id.ToString("D3")</span>
+                        <span><i class="fa-regular fa-calendar"></i> @(equipo.FechaAdquisicion.ToString("MMM yyyy"))</span>
+                        <span>
+                            <i class="fa-solid fa-wrench"></i>
+                            @(ultimo is null ? "Sin servicios" : ultimo.Fecha.ToString("dd MMM yyyy"))
+                        </span>
+                    </div>
+                    <div class="equipment-card__actions">
+                        <a asp-page="Detalles" asp-route-id="@equipo.Id" class="btn btn-ghost btn-sm">Ver ficha</a>
+                        <a asp-page="Editar" asp-route-id="@equipo.Id" class="btn-icon" title="Editar equipo">
+                            <i class="fa-solid fa-pen"></i>
+                        </a>
+                        <a asp-page="Eliminar" asp-route-id="@equipo.Id" class="btn-icon btn-icon--danger" title="Eliminar equipo">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </a>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+}

@@ -1,0 +1,28 @@
+﻿@page
+@model ErrorModel
+@{
+    ViewData["Title"] = "Error";
+    ViewData["Eyebrow"] = "Sistema";
+}
+
+<div class="error-shell">
+    <div>
+        <div class="error-code">@Model.Codigo</div>
+        <h2 class="error-title">@Model.Titulo</h2>
+        <p class="error-text">@Model.Mensaje</p>
+
+        @if (Model.MostrarRequestId)
+        {
+            <div class="error-ref">Ref: @Model.RequestId</div>
+        }
+
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+            <a asp-page="/Index" class="btn btn-accent">
+                <i class="fa-solid fa-house"></i> Volver al dashboard
+            </a>
+            <a asp-page="/Equipos/Index" class="btn btn-ghost">
+                <i class="fa-solid fa-mug-hot"></i> Ir a equipos
+            </a>
+        </div>
+    </div>
+</div>

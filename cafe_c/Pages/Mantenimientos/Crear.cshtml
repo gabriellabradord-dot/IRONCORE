@@ -1,0 +1,144 @@
+@page
+@model CafeC.Pages.Mantenimientos.CrearModel
+@{
+    ViewData["Title"] = "Nuevo mantenimiento";
+    ViewData["Eyebrow"] = "Operación";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="Index">Mantenimientos</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Nuevo</li>
+    </ol>
+</nav>
+
+<div class="page-head">
+    <div>
+        <h2>Registrar mantenimiento</h2>
+        <p>Documenta el servicio técnico. El equipo cambiará automáticamente a <strong style="color:#ffc46b;">En Mantenimiento</strong>.</p>
+    </div>
+</div>
+
+@if (Model.EquipoSeleccionado is not null)
+{
+    <div class="alert alert-info mb-4">
+        <i class="fa-solid fa-mug-hot"></i>
+        <span>
+            Programando servicio para <strong>@Model.EquipoSeleccionado.Nombre</strong> (@Model.EquipoSeleccionado.Marca).
+            Estado actual: <strong>@Model.EquipoSeleccionado.Estado.ToDisplayName()</strong>.
+        </span>
+    </div>
+}
+
+<div class="form-page">
+    <form method="post" class="panel" data-maintenance-form novalidate>
+        <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+        <div class="form-section">
+            <h3 class="form-section__title">
+                <i class="fa-solid fa-screwdriver-wrench"></i> Datos del servicio
+                <span>Los campos con * son obligatorios</span>
+            </h3>
+            <div class="row g-3">
+                <div class="col-md-7">
+                    <label asp-for="Mantenimiento.EquipoId" class="form-label">Equipo <span class="req">*</span></label>
+                    <select asp-for="Mantenimiento.EquipoId" class="form-select">
+                        <option value="">— Selecciona un equipo —</option>
+                        @foreach (var equipo in Model.Equipos)
+                        {
+                            <option value="@equipo.Id">@equipo.Nombre · @equipo.Marca</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Mantenimiento.EquipoId"></span>
+                </div>
+                <div class="col-md-5">
+                    <label asp-for="Mantenimiento.Tipo" class="form-label">Tipo de mantenimiento <span class="req">*</span></label>
+                    <select asp-for="Mantenimiento.Tipo" asp-items="Html.GetEnumSelectList<TipoMantenimiento>()" class="form-select"></select>
+                    <span asp-validation-for="Mantenimiento.Tipo"></span>
+                </div>
+                <div class="col-md-5">
+                    <label asp-for="Mantenimiento.Fecha" class="form-label">Fecha del servicio <span class="req">*</span></label>
+                    <input asp-for="Mantenimiento.Fecha" class="form-control" type="date" />
+                    <span asp-validation-for="Mantenimiento.Fecha"></span>
+                    <p class="form-hint">Puede ser hoy o una fecha futura para programar el servicio.</p>
+                    <div data-date-feedback hidden></div>
+                </div>
+                <div class="col-md-7">
+                    <label asp-for="Mantenimiento.TecnicoId" class="form-label">Técnico responsable <span class="req">*</span></label>
+                    <select asp-for="Mantenimiento.TecnicoId" class="form-select">
+                        <option value="">— Selecciona un técnico —</option>
+                        @foreach (var tecnico in Model.Tecnicos)
+                        {
+                            <option value="@tecnico.Id">@tecnico.Nombre · @tecnico.Especialidad</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Mantenimiento.TecnicoId"></span>
+                    @if (Model.Tecnicos.Count == 0)
+                    {
+                        <p class="form-hint" style="color:#ffb3ba;">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            No hay técnicos registrados.
+                            <a asp-page="/Tecnicos/Crear" style="color:#ffb3ba;text-decoration:underline;">Crea uno primero</a>.
+                        </p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h3 class="form-section__title">
+                <i class="fa-solid fa-pen-to-square"></i> Detalle del trabajo
+                <span data-char-output>0 / 500</span>
+            </h3>
+            <label asp-for="Mantenimiento.Descripcion" class="form-label">Descripción <span class="req">*</span></label>
+            <textarea asp-for="Mantenimiento.Descripcion" class="form-control" maxlength="500"
+                      data-char-count
+                      placeholder="Describe las actividades realizadas, repuestos cambiados, ajustes y observaciones…"></textarea>
+            <span asp-validation-for="Mantenimiento.Descripcion"></span>
+            <p class="form-hint">Mínimo 10 caracteres. Una descripción detallada facilita el seguimiento futuro.</p>
+        </div>
+
+        <div class="alert alert-warning m-3 mb-0" style="margin-bottom:0;">
+            <i class="fa-solid fa-arrows-rotate"></i>
+            <span>Al guardar, el equipo seleccionado cambiará automáticamente al estado <strong>En Mantenimiento</strong>.</span>
+        </div>
+
+        <div class="form-actions">
+            <a asp-page="Index" class="btn btn-ghost"><i class="fa-solid fa-arrow-left"></i> Cancelar</a>
+            <button type="submit" class="btn btn-accent" data-submit-maintenance>
+                <i class="fa-solid fa-floppy-disk"></i> Registrar mantenimiento
+            </button>
+        </div>
+    </form>
+
+    <aside class="side-panel">
+        <div class="panel">
+            <div class="panel__head">
+                <h2 class="panel__title"><i class="fa-solid fa-scale-balanced"></i> Reglas del servicio</h2>
+            </div>
+            <div class="panel__body">
+                <ul class="tip-list">
+                    <li><i class="fa-solid fa-ban"></i><span>Un equipo <strong>no puede tener dos mantenimientos en la misma fecha</strong>. Se valida en el navegador y en el servidor.</span></li>
+                    <li><i class="fa-solid fa-arrows-rotate"></i><span>El estado del equipo cambia a <strong>En Mantenimiento</strong> automáticamente.</span></li>
+                    <li><i class="fa-solid fa-user-check"></i><span>Asigna siempre un <strong>técnico responsable</strong> del trabajo.</span></li>
+                    <li><i class="fa-solid fa-align-left"></i><span>Describe repuestos, ajustes y observaciones para el historial.</span></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel__head">
+                <h2 class="panel__title"><i class="fa-solid fa-database"></i> Disponibilidad</h2>
+            </div>
+            <div class="panel__body">
+                <div class="summary-item"><span>Equipos registrados</span><strong>@Model.Equipos.Count</strong></div>
+                <div class="summary-item"><span>Técnicos disponibles</span><strong>@Model.Tecnicos.Count</strong></div>
+                <div class="summary-item"><span>Validación</span><strong>Cliente + servidor</strong></div>
+            </div>
+        </div>
+    </aside>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

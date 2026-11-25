@@ -1,0 +1,165 @@
+@{
+    var paginaActual = ViewContext.RouteData.Values["page"]?.ToString() ?? "/Index";
+    string Activo(params string[] rutas) => rutas.Any(r => paginaActual.StartsWith(r, StringComparison.OrdinalIgnoreCase)) ? "is-active" : "";
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1a120b" />
+    <meta name="description" content="CAFÉCORE · Sistema de mantenimiento preventivo de equipos de cafetería. Aroma, control y calidad en cada taza." />
+    <title>@ViewData["Title"] · CAFÉCORE</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" referrerpolicy="no-referrer" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+
+    <script>
+        document.addEventListener("error", function (event) {
+            var img = event.target;
+            if (img && img.tagName === "IMG" && img.hasAttribute("data-img-fallback") && !img.dataset.fallbackApplied) {
+                img.dataset.fallbackApplied = "true";
+                img.src = "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80";
+            }
+        }, true);
+    </script>
+</head>
+<body>
+    <div class="grain" aria-hidden="true"></div>
+
+    <!-- Botón hamburguesa fijo -->
+    <button class="fight-menu-btn" id="fightMenuBtn" type="button" aria-controls="fightMenu" aria-expanded="false" aria-label="Abrir menú">
+        <span class="fight-menu-btn__ring"></span>
+        <span class="fight-menu-btn__bars" aria-hidden="true">
+            <span></span><span></span><span></span>
+        </span>
+        <span class="fight-menu-btn__label">MENU</span>
+    </button>
+
+    <!-- Menú glass fullscreen/lateral -->
+    <aside class="fight-menu" id="fightMenu" aria-hidden="true">
+        <div class="fight-menu__backdrop" data-menu-close></div>
+        <div class="fight-menu__panel glass-panel">
+            <div class="fight-menu__top">
+                <a class="fight-brand" asp-page="/Index">
+                    <span class="fight-brand__icon"><i class="fa-solid fa-mug-hot"></i></span>
+                    <span class="fight-brand__text">
+                        <strong>CAFÉ<span>CORE</span></strong>
+                        <small>BUEN CAFÉ · BUENA VIBRA · CADA DÍA</small>
+                    </span>
+                </a>
+                <button class="fight-menu__close" type="button" data-menu-close aria-label="Cerrar menú">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <p class="fight-menu__kicker">Barra de control</p>
+            <nav class="fight-menu__nav" aria-label="Navegación principal">
+                <a class="fight-link @Activo("/Index")" asp-page="/Index" style="--i:1">
+                    <span class="fight-link__num">01</span>
+                    <span class="fight-link__text">Dashboard</span>
+                    <span class="fight-link__icon"><i class="fa-solid fa-gauge-high"></i></span>
+                </a>
+                <a class="fight-link @Activo("/Equipos")" asp-page="/Equipos/Index" style="--i:2">
+                    <span class="fight-link__num">02</span>
+                    <span class="fight-link__text">Equipos</span>
+                    <span class="fight-link__icon"><i class="fa-solid fa-mug-saucer"></i></span>
+                </a>
+                <a class="fight-link @Activo("/Mantenimientos")" asp-page="/Mantenimientos/Index" style="--i:3">
+                    <span class="fight-link__num">03</span>
+                    <span class="fight-link__text">Mantenimientos</span>
+                    <span class="fight-link__icon"><i class="fa-solid fa-screwdriver-wrench"></i></span>
+                </a>
+                <a class="fight-link @Activo("/Tecnicos")" asp-page="/Tecnicos/Index" style="--i:4">
+                    <span class="fight-link__num">04</span>
+                    <span class="fight-link__text">Técnicos</span>
+                    <span class="fight-link__icon"><i class="fa-solid fa-user-gear"></i></span>
+                </a>
+                <a class="fight-link" asp-page="/Mantenimientos/Crear" style="--i:5">
+                    <span class="fight-link__num">05</span>
+                    <span class="fight-link__text">Programar servicio</span>
+                    <span class="fight-link__icon"><i class="fa-solid fa-calendar-plus"></i></span>
+                </a>
+                <a class="fight-link" asp-page="/Equipos/Crear" style="--i:6">
+                    <span class="fight-link__num">06</span>
+                    <span class="fight-link__text">Nuevo equipo</span>
+                    <span class="fight-link__icon"><i class="fa-solid fa-plus"></i></span>
+                </a>
+            </nav>
+
+            <div class="fight-menu__footer">
+                <div class="fight-menu__status">
+                    <span class="status-dot"></span>
+                    SISTEMA ACTIVO · SQLITE
+                </div>
+                <p class="fight-menu__quote">"El buen café es como la amistad: fuerte, caliente y te mantiene despierto."</p>
+            </div>
+        </div>
+    </aside>
+
+    <div class="app-shell">
+        <header class="app-topbar">
+            <div class="topbar-heading">
+                <span class="eyebrow">@(ViewData["Eyebrow"] ?? "Panel de control")</span>
+                <h1>@ViewData["Title"]</h1>
+            </div>
+            <div class="topbar-actions">
+                <a asp-page="/Mantenimientos/Crear" class="btn btn-accent d-none d-sm-inline-flex">
+                    <i class="fa-solid fa-bolt"></i>
+                    <span>Nuevo mantenimiento</span>
+                </a>
+                <div class="user-chip">
+                    <span class="user-chip__avatar">AD</span>
+                    <span class="user-chip__text">
+                        <strong>@(User.Identity?.Name ?? "admin")</strong>
+                        <small>Administrador</small>
+                    </span>
+                </div>
+                <form method="post" asp-page="/Account/Logout" class="m-0">
+                    <button type="submit" class="btn-icon" title="Cerrar sesión" aria-label="Cerrar sesión">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </form>
+            </div>
+        </header>
+
+        <main class="app-content" role="main">
+            @if (TempData["Success"] is string mensajeExito)
+            {
+                <div class="alert alert-rocky alert-rocky--success mb-4" role="status">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span>@mensajeExito</span>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                </div>
+            }
+            @if (TempData["Error"] is string mensajeError)
+            {
+                <div class="alert alert-rocky alert-rocky--danger mb-4" role="alert">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span>@mensajeError</span>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                </div>
+            }
+            @RenderBody()
+        </main>
+
+        <footer class="app-footer">
+            <span>© @DateTime.Now.Year CAFÉCORE · CAFÉ MAINTENANCE</span>
+            <span class="app-footer__meta">
+                <i class="fa-solid fa-database"></i> SQLITE + EF CORE
+                <i class="fa-solid fa-code"></i> ASP.NET CORE
+            </span>
+        </footer>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,65 @@
+@page
+@model CafeC.Pages.Equipos.CrearModel
+@{
+    ViewData["Title"] = "Nuevo equipo";
+    ViewData["Eyebrow"] = "Inventario";
+    ViewData.TemplateInfo.HtmlFieldPrefix = "Equipo";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="Index">Equipos</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Nuevo equipo</li>
+    </ol>
+</nav>
+
+<div class="page-head">
+    <div>
+        <h2>Registrar un equipo</h2>
+        <p>Agrega una máquina al inventario de la cafetería con su información técnica y estado inicial.</p>
+    </div>
+</div>
+
+<div class="form-page">
+    <form method="post" class="panel" novalidate>
+        <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+        <partial name="_EquipoForm" model="Model.Equipo" />
+        <div class="form-actions">
+            <a asp-page="Index" class="btn btn-ghost"><i class="fa-solid fa-arrow-left"></i> Cancelar</a>
+            <button type="submit" class="btn btn-accent">
+                <i class="fa-solid fa-floppy-disk"></i> Guardar equipo
+            </button>
+        </div>
+    </form>
+
+    <aside class="side-panel">
+        <div class="panel">
+            <div class="panel__head">
+                <h2 class="panel__title"><i class="fa-solid fa-lightbulb"></i> Buenas prácticas</h2>
+            </div>
+            <div class="panel__body">
+                <ul class="tip-list">
+                    <li><i class="fa-solid fa-circle-check"></i><span>Usa el <strong>nombre comercial completo</strong> para facilitar las búsquedas.</span></li>
+                    <li><i class="fa-solid fa-circle-check"></i><span>Una <strong>imagen clara</strong> ayuda al personal a identificar el equipo rápidamente.</span></li>
+                    <li><i class="fa-solid fa-circle-check"></i><span>El estado inicial recomendado es <strong>Operativo</strong>.</span></li>
+                    <li><i class="fa-solid fa-circle-check"></i><span>Los mantenimientos se programan desde la ficha del equipo o el módulo de mantenimientos.</span></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel__head">
+                <h2 class="panel__title"><i class="fa-solid fa-shield-halved"></i> Reglas del sistema</h2>
+            </div>
+            <div class="panel__body">
+                <div class="summary-item"><span>Fecha futura</span><strong>No permitida</strong></div>
+                <div class="summary-item"><span>Nombre</span><strong>3 – 80 caracteres</strong></div>
+                <div class="summary-item"><span>Imagen</span><strong>URL pública</strong></div>
+            </div>
+        </div>
+    </aside>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

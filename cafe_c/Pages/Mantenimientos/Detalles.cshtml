@@ -1,0 +1,142 @@
+@page "{id:int}"
+@model CafeC.Pages.Mantenimientos.DetallesModel
+@{
+    ViewData["Title"] = "Detalle del mantenimiento";
+    ViewData["Eyebrow"] = "Operación";
+    var item = Model.Mantenimiento;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="Index">Mantenimientos</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Servicio #@item.Id.ToString("D3")</li>
+    </ol>
+</nav>
+
+<div class="page-head">
+    <div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <span class="@item.Tipo.BadgeClass()">@item.Tipo.ToDisplayName()</span>
+            @if (item.Fecha > DateTime.Today)
+            {
+                <span class="badge-state badge-state--warn"><i class="fa-regular fa-clock"></i> Programado</span>
+            }
+            else
+            {
+                <span class="badge-state badge-state--ok"><i class="fa-solid fa-circle-check"></i> Realizado</span>
+            }
+        </div>
+        <h2>Mantenimiento #@item.Id.ToString("D3")</h2>
+        <p>@(item.Fecha.ToString("dddd, d 'de' MMMM 'de' yyyy", new System.Globalization.CultureInfo("es-CO"))) · @item.Equipo?.Nombre</p>
+    </div>
+    <div class="page-head__actions">
+        <a asp-page="Editar" asp-route-id="@item.Id" class="btn btn-ghost"><i class="fa-solid fa-pen"></i> Editar</a>
+        <a asp-page="Eliminar" asp-route-id="@item.Id" class="btn btn-danger-soft"><i class="fa-solid fa-trash-can"></i> Eliminar</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <section class="panel mb-4">
+            <div class="panel__head">
+                <h2 class="panel__title"><i class="fa-solid fa-file-lines"></i> Detalle del servicio</h2>
+                <span class="chip"><i class="fa-regular fa-calendar"></i> @item.Fecha.ToString("dd MMM yyyy")</span>
+            </div>
+            <div class="panel__body">
+                <p style="font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gc-muted-2);margin-bottom:8px;">
+                    Descripción del trabajo
+                </p>
+                <p style="font-size:.94rem;line-height:1.75;color:#dbe4ef;margin:0 0 22px;">
+                    @item.Descripcion
+                </p>
+
+                <div class="info-grid">
+                    <div class="info-cell">
+                        <span>Tipo de servicio</span>
+                        <strong>@item.Tipo.ToDisplayName()</strong>
+                    </div>
+                    <div class="info-cell">
+                        <span>Fecha</span>
+                        <strong>@item.Fecha.ToString("dd/MM/yyyy")</strong>
+                    </div>
+                    <div class="info-cell">
+                        <span>Técnico</span>
+                        <strong>@(item.Tecnico?.Nombre ?? "Sin asignar")</strong>
+                    </div>
+                    <div class="info-cell">
+                        <span>Especialidad</span>
+                        <strong>@(item.Tecnico?.Especialidad ?? "—")</strong>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel__head">
+                <h2 class="panel__title"><i class="fa-solid fa-mug-hot"></i> Equipo intervenido</h2>
+                <a asp-page="/Equipos/Detalles" asp-route-id="@item.EquipoId" class="btn btn-ghost btn-sm">
+                    Ver ficha <i class="fa-solid fa-arrow-right"></i>
+                </a>
+            </div>
+            <div class="panel__body">
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <img src="@item.Equipo?.ImagenUrlOrDefault" alt="@item.Equipo?.Nombre" data-img-fallback
+                         style="width:96px;height:74px;object-fit:cover;border-radius:12px;border:1px solid var(--gc-border-strong);" />
+                    <div class="flex-grow-1">
+                        <span class="equipment-card__brand">@item.Equipo?.Marca</span>
+                        <p style="font-size:1rem;font-weight:600;margin:0 0 6px;">@item.Equipo?.Nombre</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <span class="chip"><i class="fa-solid fa-hashtag"></i> EQ-@item.EquipoId.ToString("D3")</span>
+                            @if (item.Equipo is not null)
+                            {
+                                <span class="@item.Equipo.Estado.BadgeClass()">
+                                    <i class="@item.Equipo.Estado.IconClass()"></i> @item.Equipo.Estado.ToDisplayName()
+                                </span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-xl-4">
+        <section class="panel mb-4">
+            <div class="panel__head">
+                <h2 class="panel__title"><i class="fa-solid fa-user-gear"></i> Técnico responsable</h2>
+            </div>
+            <div class="panel__body">
+                @if (item.Tecnico is null)
+                {
+                    <p class="form-hint mb-0">No se asignó un técnico a este mantenimiento.</p>
+                }
+                else
+                {
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="avatar" style="width:52px;height:52px;flex:0 0 52px;border-radius:15px;font-size:.95rem;">@item.Tecnico.Iniciales</span>
+                        <div>
+                            <p style="font-weight:600;margin:0 0 2px;">@item.Tecnico.Nombre</p>
+                            <span style="font-size:.74rem;color:var(--gc-muted-2);">@item.Tecnico.Especialidad</span>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <div class="summary-item"><span>Servicios asignados</span><strong>@Model.ServiciosTecnico</strong></div>
+                        <div class="summary-item"><span>Identificación</span><strong>TEC-@item.TecnicoId.ToString("D3")</strong></div>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel__head">
+                <h2 class="panel__title"><i class="fa-solid fa-bolt"></i> Acciones rápidas</h2>
+            </div>
+            <div class="panel__body d-grid gap-2">
+                <a asp-page="Crear" asp-route-equipoId="@item.EquipoId" class="btn btn-accent">
+                    <i class="fa-solid fa-plus"></i> Programar otro servicio
+                </a>
+                <a asp-page="Index" class="btn btn-ghost"><i class="fa-solid fa-list"></i> Ver historial completo</a>
+            </div>
+        </section>
+    </div>
+</div>

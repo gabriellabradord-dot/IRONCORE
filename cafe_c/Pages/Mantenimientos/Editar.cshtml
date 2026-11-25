@@ -1,0 +1,121 @@
+@page "{id:int}"
+@model CafeC.Pages.Mantenimientos.EditarModel
+@{
+    ViewData["Title"] = "Editar mantenimiento";
+    ViewData["Eyebrow"] = "Operación";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="Index">Mantenimientos</a></li>
+        <li class="breadcrumb-item"><a asp-page="Detalles" asp-route-id="@Model.Mantenimiento.Id">Servicio #@Model.Mantenimiento.Id.ToString("D3")</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Editar</li>
+    </ol>
+</nav>
+
+<div class="page-head">
+    <div>
+        <h2>Editar mantenimiento</h2>
+        <p>Actualiza los datos del servicio <strong style="color:#fff;">#@Model.Mantenimiento.Id.ToString("D3")</strong> y mantén el historial preciso.</p>
+    </div>
+</div>
+
+<div class="form-page">
+    <form method="post" asp-route-id="@Model.Mantenimiento.Id" class="panel" data-maintenance-form novalidate>
+        <input type="hidden" asp-for="Mantenimiento.Id" />
+        <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+        <div class="form-section">
+            <h3 class="form-section__title">
+                <i class="fa-solid fa-screwdriver-wrench"></i> Datos del servicio
+                <span>Los campos con * son obligatorios</span>
+            </h3>
+            <div class="row g-3">
+                <div class="col-md-7">
+                    <label asp-for="Mantenimiento.EquipoId" class="form-label">Equipo <span class="req">*</span></label>
+                    <select asp-for="Mantenimiento.EquipoId" class="form-select">
+                        <option value="">— Selecciona un equipo —</option>
+                        @foreach (var equipo in Model.Equipos)
+                        {
+                            <option value="@equipo.Id">@equipo.Nombre · @equipo.Marca</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Mantenimiento.EquipoId"></span>
+                </div>
+                <div class="col-md-5">
+                    <label asp-for="Mantenimiento.Tipo" class="form-label">Tipo de mantenimiento <span class="req">*</span></label>
+                    <select asp-for="Mantenimiento.Tipo" asp-items="Html.GetEnumSelectList<TipoMantenimiento>()" class="form-select"></select>
+                    <span asp-validation-for="Mantenimiento.Tipo"></span>
+                </div>
+                <div class="col-md-5">
+                    <label asp-for="Mantenimiento.Fecha" class="form-label">Fecha del servicio <span class="req">*</span></label>
+                    <input asp-for="Mantenimiento.Fecha" class="form-control" type="date" />
+                    <span asp-validation-for="Mantenimiento.Fecha"></span>
+                    <div data-date-feedback hidden></div>
+                </div>
+                <div class="col-md-7">
+                    <label asp-for="Mantenimiento.TecnicoId" class="form-label">Técnico responsable <span class="req">*</span></label>
+                    <select asp-for="Mantenimiento.TecnicoId" class="form-select">
+                        <option value="">— Selecciona un técnico —</option>
+                        @foreach (var tecnico in Model.Tecnicos)
+                        {
+                            <option value="@tecnico.Id">@tecnico.Nombre · @tecnico.Especialidad</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Mantenimiento.TecnicoId"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h3 class="form-section__title">
+                <i class="fa-solid fa-pen-to-square"></i> Detalle del trabajo
+                <span data-char-output>0 / 500</span>
+            </h3>
+            <label asp-for="Mantenimiento.Descripcion" class="form-label">Descripción <span class="req">*</span></label>
+            <textarea asp-for="Mantenimiento.Descripcion" class="form-control" maxlength="500"
+                      data-char-count
+                      placeholder="Describe las actividades realizadas, repuestos cambiados, ajustes y observaciones…"></textarea>
+            <span asp-validation-for="Mantenimiento.Descripcion"></span>
+        </div>
+
+        <div class="form-actions">
+            <a asp-page="Detalles" asp-route-id="@Model.Mantenimiento.Id" class="btn btn-ghost">
+                <i class="fa-solid fa-arrow-left"></i> Cancelar
+            </a>
+            <button type="submit" class="btn btn-accent" data-submit-maintenance>
+                <i class="fa-solid fa-floppy-disk"></i> Guardar cambios
+            </button>
+        </div>
+    </form>
+
+    <aside class="side-panel">
+        <div class="panel">
+            <div class="panel__head">
+                <h2 class="panel__title"><i class="fa-solid fa-scale-balanced"></i> Reglas del servicio</h2>
+            </div>
+            <div class="panel__body">
+                <ul class="tip-list">
+                    <li><i class="fa-solid fa-ban"></i><span>No se permiten <strong>dos mantenimientos en la misma fecha</strong> para un mismo equipo.</span></li>
+                    <li><i class="fa-solid fa-right-left"></i><span>Si cambias el equipo, el sistema recalcula el estado del equipo anterior.</span></li>
+                    <li><i class="fa-solid fa-arrows-rotate"></i><span>El nuevo equipo asignado pasa a <strong>En Mantenimiento</strong>.</span></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel__head">
+                <h2 class="panel__title"><i class="fa-solid fa-circle-info"></i> Servicio</h2>
+            </div>
+            <div class="panel__body">
+                <div class="summary-item"><span>Código</span><strong>#@Model.Mantenimiento.Id.ToString("D3")</strong></div>
+                <div class="summary-item"><span>Equipo</span><strong>@(Model.NombreEquipoOriginal ?? "—")</strong></div>
+                <div class="summary-item"><span>Fecha original</span><strong>@Model.Mantenimiento.Fecha.ToString("dd/MM/yyyy")</strong></div>
+            </div>
+        </div>
+    </aside>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
