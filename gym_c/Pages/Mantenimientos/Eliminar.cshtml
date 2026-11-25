@@ -1,0 +1,80 @@
+@page "{id:int}"
+@model GymC.Pages.Mantenimientos.EliminarModel
+@{
+    ViewData["Title"] = "Eliminar mantenimiento";
+    ViewData["Eyebrow"] = "Operación";
+    var item = Model.Mantenimiento;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="Index">Mantenimientos</a></li>
+        <li class="breadcrumb-item"><a asp-page="Detalles" asp-route-id="@item.Id">Servicio #@item.Id.ToString("D3")</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Eliminar</li>
+    </ol>
+</nav>
+
+<div class="page-head">
+    <div>
+        <h2>Eliminar mantenimiento</h2>
+        <p>Esta acción es permanente y afectará el historial del equipo.</p>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <section class="panel danger-panel">
+            <div class="panel__body">
+                <div class="d-flex gap-3 align-items-start mb-3">
+                    <span class="danger-icon"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                    <div>
+                        <h3 style="font-size:1.05rem;margin:0 0 4px;">¿Eliminar este mantenimiento?</h3>
+                        <p style="font-size:.82rem;color:var(--gc-muted);margin:0;">
+                            Se borrará el registro del servicio de forma definitiva. No se puede deshacer.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="record-preview">
+                    <img src="@item.Equipo?.ImagenUrlOrDefault" alt="@item.Equipo?.Nombre" data-img-fallback
+                         style="width:110px;height:82px;object-fit:cover;border-radius:10px;flex:0 0 110px;border:1px solid var(--gc-border-strong);" />
+                    <div class="flex-grow-1">
+                        <span class="equipment-card__brand">@item.Equipo?.Marca</span>
+                        <p style="font-size:.95rem;font-weight:600;margin:0 0 6px;">@item.Equipo?.Nombre</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <span class="@item.Tipo.BadgeClass()">@item.Tipo.ToDisplayName()</span>
+                            <span class="chip"><i class="fa-regular fa-calendar"></i> @(item.Fecha.ToString("dd MMM yyyy"))</span>
+                            <span class="chip"><i class="fa-solid fa-user-gear"></i> @Model.NombreTecnico</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="alert alert-info">
+                    <i class="fa-solid fa-circle-info"></i>
+                    <span>
+                        @if (Model.OtrosMantenimientos > 0)
+                        {
+                            <text>El equipo conserva <strong>@Model.OtrosMantenimientos otros mantenimiento(s)</strong>, por lo que seguirá en estado En Mantenimiento.</text>
+                        }
+                        else
+                        {
+                            <text>Si este es el único mantenimiento del equipo, volverá automáticamente al estado <strong>Operativo</strong>.</text>
+                        }
+                    </span>
+                </div>
+
+                <form method="post" asp-route-id="@item.Id">
+                    <div class="form-actions" style="margin:20px -22px -22px;border-radius:0 0 var(--gc-radius) var(--gc-radius);">
+                        <a asp-page="Detalles" asp-route-id="@item.Id" class="btn btn-ghost">
+                            <i class="fa-solid fa-arrow-left"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-danger-soft"
+                                data-confirm="¿Eliminar definitivamente este mantenimiento del historial?">
+                            <i class="fa-solid fa-trash-can"></i> Sí, eliminar registro
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>

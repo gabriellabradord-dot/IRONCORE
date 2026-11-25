@@ -1,0 +1,78 @@
+@page "{id:int}"
+@model GymC.Pages.Equipos.EliminarModel
+@{
+    ViewData["Title"] = "Eliminar equipo";
+    ViewData["Eyebrow"] = "Inventario";
+    var equipo = Model.Equipo;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="Index">Equipos</a></li>
+        <li class="breadcrumb-item"><a asp-page="Detalles" asp-route-id="@equipo.Id">@equipo.Nombre</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Eliminar</li>
+    </ol>
+</nav>
+
+<div class="page-head">
+    <div>
+        <h2>Eliminar equipo</h2>
+        <p>Esta acción es permanente. Revisa la información antes de confirmar.</p>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <section class="panel danger-panel">
+            <div class="panel__body">
+                <div class="d-flex gap-3 align-items-start mb-3">
+                    <span class="danger-icon"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                    <div>
+                        <h3 style="font-size:1.05rem;margin:0 0 4px;">¿Seguro que deseas eliminar este equipo?</h3>
+                        <p style="font-size:.82rem;color:var(--gc-muted);margin:0;">
+                            El equipo y su historial de mantenimiento se borrarán de la base de datos. No se puede deshacer.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="record-preview">
+                    <img src="@equipo.ImagenUrlOrDefault" alt="@equipo.Nombre" data-img-fallback
+                         style="width:110px;height:82px;object-fit:cover;border-radius:10px;flex:0 0 110px;border:1px solid var(--gc-border-strong);" />
+                    <div class="flex-grow-1">
+                        <span class="equipment-card__brand">@equipo.Marca</span>
+                        <p style="font-size:.95rem;font-weight:600;margin:0 0 6px;">@equipo.Nombre</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <span class="chip"><i class="fa-solid fa-hashtag"></i> EQ-@equipo.Id.ToString("D3")</span>
+                            <span class="@equipo.Estado.BadgeClass()">
+                                <i class="@equipo.Estado.IconClass()"></i> @equipo.Estado.ToDisplayName()
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                @if (Model.TotalMantenimientos > 0)
+                {
+                    <div class="alert alert-warning">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <span>
+                            Este equipo tiene <strong>@Model.TotalMantenimientos mantenimiento(s)</strong> registrado(s).
+                            También serán eliminados en cascada.
+                        </span>
+                    </div>
+                }
+
+                <form method="post" asp-route-id="@equipo.Id">
+                    <div class="form-actions" style="margin:20px -22px -22px;border-radius:0 0 var(--gc-radius) var(--gc-radius);">
+                        <a asp-page="Detalles" asp-route-id="@equipo.Id" class="btn btn-ghost">
+                            <i class="fa-solid fa-arrow-left"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-danger-soft"
+                                data-confirm="¿Eliminar definitivamente el equipo «@equipo.Nombre» y todo su historial?">
+                            <i class="fa-solid fa-trash-can"></i> Sí, eliminar equipo
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>
