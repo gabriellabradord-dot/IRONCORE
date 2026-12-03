@@ -35,11 +35,11 @@ public class IndexModel : PageModel
 
         if (!string.IsNullOrWhiteSpace(Buscar))
         {
-            var termino = Buscar.Trim();
+            var terminoLower = Buscar.Trim().ToLower();
             query = query.Where(m =>
-                (m.Equipo != null && m.Equipo.Nombre.Contains(termino)) ||
-                (m.Tecnico != null && m.Tecnico.Nombre.Contains(termino)) ||
-                m.Descripcion.Contains(termino));
+                (m.Equipo != null && m.Equipo.Nombre.ToLower().Contains(terminoLower)) ||
+                (m.Tecnico != null && m.Tecnico.Nombre.ToLower().Contains(terminoLower)) ||
+                m.Descripcion.ToLower().Contains(terminoLower));
         }
 
         if (Tipo.HasValue)

@@ -1,18 +1,24 @@
 # .NET
 bin/
 obj/
+publish/
 *.user
 *.suo
 .vs/
 .idea/
+TestResults/
 
 # Logs
 *.log
 
-# SQLite (se regenera con las migraciones + seed)
-# cafecore.db
-# cafecore.db-shm
-# cafecore.db-wal
+# Variables de entorno locales
+.env
+!.env.example
+
+# SQLite heredado
+*.db
+*.db-shm
+*.db-wal
 
 # SO
 .DS_Store

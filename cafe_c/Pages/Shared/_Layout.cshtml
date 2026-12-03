@@ -1,6 +1,9 @@
+@inject CarritoService Carrito
 @{
     var paginaActual = ViewContext.RouteData.Values["page"]?.ToString() ?? "/Index";
     string Activo(params string[] rutas) => rutas.Any(r => paginaActual.StartsWith(r, StringComparison.OrdinalIgnoreCase)) ? "is-active" : "";
+    var unidadesCarrito = Carrito.ContarUnidades();
+    var autenticado = User.Identity?.IsAuthenticated == true;
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -8,7 +11,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#1a120b" />
-    <meta name="description" content="CAFÉCORE · Sistema de mantenimiento preventivo de equipos de cafetería. Aroma, control y calidad en cada taza." />
+    <meta name="description" content="CAFÉCORE · Tienda de café colombiano en COP, pedidos en línea y gestión operativa de cafetería." />
     <title>@ViewData["Title"] · CAFÉCORE</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -50,7 +53,7 @@
                     <span class="fight-brand__icon"><i class="fa-solid fa-mug-hot"></i></span>
                     <span class="fight-brand__text">
                         <strong>CAFÉ<span>CORE</span></strong>
-                        <small>BUEN CAFÉ · BUENA VIBRA · CADA DÍA</small>
+                        <small>CAFÉ COLOMBIANO · TIENDA & TALLER</small>
                     </span>
                 </a>
                 <button class="fight-menu__close" type="button" data-menu-close aria-label="Cerrar menú">
@@ -58,46 +61,60 @@
                 </button>
             </div>
 
-            <p class="fight-menu__kicker">Barra de control</p>
+            <p class="fight-menu__kicker">Tienda & Cafetería</p>
             <nav class="fight-menu__nav" aria-label="Navegación principal">
                 <a class="fight-link @Activo("/Index")" asp-page="/Index" style="--i:1">
                     <span class="fight-link__num">01</span>
-                    <span class="fight-link__text">Dashboard</span>
-                    <span class="fight-link__icon"><i class="fa-solid fa-gauge-high"></i></span>
+                    <span class="fight-link__text">Inicio</span>
+                    <span class="fight-link__icon"><i class="fa-solid fa-house"></i></span>
                 </a>
-                <a class="fight-link @Activo("/Equipos")" asp-page="/Equipos/Index" style="--i:2">
+                <a class="fight-link @Activo("/Tienda")" asp-page="/Tienda/Index" style="--i:2">
                     <span class="fight-link__num">02</span>
+                    <span class="fight-link__text">Catálogo de Productos</span>
+                    <span class="fight-link__icon"><i class="fa-solid fa-store"></i></span>
+                </a>
+                <a class="fight-link @Activo("/Carrito")" asp-page="/Carrito/Index" style="--i:3">
+                    <span class="fight-link__num">03</span>
+                    <span class="fight-link__text">Mi Carrito (@unidadesCarrito)</span>
+                    <span class="fight-link__icon"><i class="fa-solid fa-cart-shopping"></i></span>
+                </a>
+            </nav>
+
+            <p class="fight-menu__kicker mt-3">Administración & Taller</p>
+            <nav class="fight-menu__nav" aria-label="Navegación administrativa">
+                <a class="fight-link @Activo("/Admin/Productos")" asp-page="/Admin/Productos/Index" style="--i:4">
+                    <span class="fight-link__num">04</span>
+                    <span class="fight-link__text">Admin Productos</span>
+                    <span class="fight-link__icon"><i class="fa-solid fa-boxes-stacked"></i></span>
+                </a>
+                <a class="fight-link @Activo("/Admin/Pedidos")" asp-page="/Admin/Pedidos/Index" style="--i:5">
+                    <span class="fight-link__num">05</span>
+                    <span class="fight-link__text">Pedidos</span>
+                    <span class="fight-link__icon"><i class="fa-solid fa-receipt"></i></span>
+                </a>
+                <a class="fight-link @Activo("/Equipos")" asp-page="/Equipos/Index" style="--i:6">
+                    <span class="fight-link__num">06</span>
                     <span class="fight-link__text">Equipos</span>
                     <span class="fight-link__icon"><i class="fa-solid fa-mug-saucer"></i></span>
                 </a>
-                <a class="fight-link @Activo("/Mantenimientos")" asp-page="/Mantenimientos/Index" style="--i:3">
-                    <span class="fight-link__num">03</span>
+                <a class="fight-link @Activo("/Mantenimientos")" asp-page="/Mantenimientos/Index" style="--i:7">
+                    <span class="fight-link__num">07</span>
                     <span class="fight-link__text">Mantenimientos</span>
                     <span class="fight-link__icon"><i class="fa-solid fa-screwdriver-wrench"></i></span>
                 </a>
-                <a class="fight-link @Activo("/Tecnicos")" asp-page="/Tecnicos/Index" style="--i:4">
-                    <span class="fight-link__num">04</span>
+                <a class="fight-link @Activo("/Tecnicos")" asp-page="/Tecnicos/Index" style="--i:8">
+                    <span class="fight-link__num">08</span>
                     <span class="fight-link__text">Técnicos</span>
                     <span class="fight-link__icon"><i class="fa-solid fa-user-gear"></i></span>
-                </a>
-                <a class="fight-link" asp-page="/Mantenimientos/Crear" style="--i:5">
-                    <span class="fight-link__num">05</span>
-                    <span class="fight-link__text">Programar servicio</span>
-                    <span class="fight-link__icon"><i class="fa-solid fa-calendar-plus"></i></span>
-                </a>
-                <a class="fight-link" asp-page="/Equipos/Crear" style="--i:6">
-                    <span class="fight-link__num">06</span>
-                    <span class="fight-link__text">Nuevo equipo</span>
-                    <span class="fight-link__icon"><i class="fa-solid fa-plus"></i></span>
                 </a>
             </nav>
 
             <div class="fight-menu__footer">
                 <div class="fight-menu__status">
                     <span class="status-dot"></span>
-                    SISTEMA ACTIVO · SQLITE
+                    SISTEMA ACTIVO · POSTGRESQL 16
                 </div>
-                <p class="fight-menu__quote">"El buen café es como la amistad: fuerte, caliente y te mantiene despierto."</p>
+                <p class="fight-menu__quote">"El buen café colombiano se disfruta mejor recién tostado y a la temperatura exacta."</p>
             </div>
         </div>
     </aside>
@@ -105,26 +122,48 @@
     <div class="app-shell">
         <header class="app-topbar">
             <div class="topbar-heading">
-                <span class="eyebrow">@(ViewData["Eyebrow"] ?? "Panel de control")</span>
+                <span class="eyebrow">@(ViewData["Eyebrow"] ?? "Cafetería Colombiana")</span>
                 <h1>@ViewData["Title"]</h1>
             </div>
             <div class="topbar-actions">
-                <a asp-page="/Mantenimientos/Crear" class="btn btn-accent d-none d-sm-inline-flex">
-                    <i class="fa-solid fa-bolt"></i>
-                    <span>Nuevo mantenimiento</span>
+                <a asp-page="/Tienda/Index" class="btn btn-ghost d-none d-md-inline-flex">
+                    <i class="fa-solid fa-store"></i>
+                    <span>Catálogo</span>
                 </a>
-                <div class="user-chip">
-                    <span class="user-chip__avatar">AD</span>
-                    <span class="user-chip__text">
-                        <strong>@(User.Identity?.Name ?? "admin")</strong>
-                        <small>Administrador</small>
-                    </span>
-                </div>
-                <form method="post" asp-page="/Account/Logout" class="m-0">
-                    <button type="submit" class="btn-icon" title="Cerrar sesión" aria-label="Cerrar sesión">
-                        <i class="fa-solid fa-right-from-bracket"></i>
-                    </button>
-                </form>
+                <a asp-page="/Carrito/Index" class="btn btn-accent position-relative" aria-label="Ir al carrito">
+                    <i class="fa-solid fa-cart-shopping"></i>
+                    <span class="d-none d-sm-inline">Carrito</span>
+                    @if (unidadesCarrito > 0)
+                    {
+                        <span class="cart-count-badge">@unidadesCarrito</span>
+                    }
+                </a>
+                @if (autenticado)
+                {
+                    <a asp-page="/Admin/Productos/Index" class="btn btn-ghost d-none d-xl-inline-flex" title="Panel de administración">
+                        <i class="fa-solid fa-sliders"></i>
+                        <span>Admin</span>
+                    </a>
+                    <div class="user-chip">
+                        <span class="user-chip__avatar">AD</span>
+                        <span class="user-chip__text">
+                            <strong>@(User.Identity?.Name ?? "admin")</strong>
+                            <small>Administrador</small>
+                        </span>
+                    </div>
+                    <form method="post" asp-page="/Account/Logout" class="m-0">
+                        <button type="submit" class="btn-icon" title="Cerrar sesión" aria-label="Cerrar sesión">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <a asp-page="/Account/Login" class="btn btn-ghost">
+                        <i class="fa-solid fa-lock"></i>
+                        <span class="d-none d-sm-inline">Acceso Admin</span>
+                    </a>
+                }
             </div>
         </header>
 
@@ -149,10 +188,10 @@
         </main>
 
         <footer class="app-footer">
-            <span>© @DateTime.Now.Year CAFÉCORE · CAFÉ MAINTENANCE</span>
+            <span>© @DateTime.Now.Year CAFÉCORE · TIENDA & OPERACIÓN DE CAFETERÍA (COP)</span>
             <span class="app-footer__meta">
-                <i class="fa-solid fa-database"></i> SQLITE + EF CORE
-                <i class="fa-solid fa-code"></i> ASP.NET CORE
+                <i class="fa-solid fa-database"></i> POSTGRESQL 16 + EF CORE
+                <i class="fa-brands fa-docker"></i> DOCKER COMPOSE
             </span>
         </footer>
     </div>

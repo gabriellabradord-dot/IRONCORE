@@ -1,0 +1,202 @@
+@page
+@model CafeC.Pages.Admin.Productos.IndexModel
+@{
+    ViewData["Title"] = "Admin Productos";
+    ViewData["Eyebrow"] = "Panel de administración";
+}
+
+<div class="page-head">
+    <div>
+        <h2>Gestión de productos y categorías</h2>
+        <p>Crea, edita o elimina productos de la carta con precios en pesos colombianos (COP) y controla el stock.</p>
+    </div>
+    <div class="page-head__actions">
+        <a asp-page="/Admin/Pedidos/Index" class="btn btn-ghost">
+            <i class="fa-solid fa-receipt"></i> Ver pedidos
+        </a>
+        <a asp-page="Crear" class="btn btn-accent">
+            <i class="fa-solid fa-plus"></i> Nuevo producto
+        </a>
+    </div>
+</div>
+
+<section class="stat-grid" aria-label="Resumen de catálogo">
+    <article class="stat-card stat-card--orange">
+        <div class="stat-card__top">
+            <span class="stat-card__icon"><i class="fa-solid fa-boxes-stacked"></i></span>
+            <span class="stat-card__trend">Catálogo</span>
+        </div>
+        <p class="stat-card__value">@Model.TotalProductos</p>
+        <span class="stat-card__label">Total productos</span>
+        <div class="stat-card__foot"><i class="fa-solid fa-tags"></i> Registrados en PostgreSQL</div>
+    </article>
+
+    <article class="stat-card stat-card--neon">
+        <div class="stat-card__top">
+            <span class="stat-card__icon"><i class="fa-solid fa-circle-check"></i></span>
+            <span class="stat-card__trend stat-card__trend--up">Activos</span>
+        </div>
+        <p class="stat-card__value">@Model.Disponibles</p>
+        <span class="stat-card__label">Disponibles</span>
+        <div class="stat-card__foot"><i class="fa-solid fa-store"></i> Visibles en la tienda</div>
+    </article>
+
+    <article class="stat-card stat-card--amber">
+        <div class="stat-card__top">
+            <span class="stat-card__icon"><i class="fa-solid fa-triangle-exclamation"></i></span>
+            <span class="stat-card__trend stat-card__trend--warn">Revisar</span>
+        </div>
+        <p class="stat-card__value">@Model.SinStock</p>
+        <span class="stat-card__label">Sin stock / ocultos</span>
+        <div class="stat-card__foot"><i class="fa-solid fa-box-open"></i> Requieren reposición</div>
+    </article>
+
+    <article class="stat-card stat-card--blue">
+        <div class="stat-card__top">
+            <span class="stat-card__icon"><i class="fa-solid fa-layer-group"></i></span>
+            <span class="stat-card__trend">Carta</span>
+        </div>
+        <p class="stat-card__value">@Model.TotalCategorias</p>
+        <span class="stat-card__label">Categorías</span>
+        <div class="stat-card__foot"><i class="fa-solid fa-mug-hot"></i> Organización del menú</div>
+    </article>
+</section>
+
+<form method="get" class="filter-bar">
+    <div class="filter-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="search" name="Buscar" value="@Model.Buscar" class="form-control" placeholder="Buscar producto por nombre o descripción…" aria-label="Buscar productos" />
+    </div>
+    <select name="CategoriaId" class="form-select" aria-label="Filtrar por categoría">
+        <option value="">Todas las categorías</option>
+        @foreach (var cat in Model.Categorias)
+        {
+            <option value="@cat.Id" selected="@(Model.CategoriaId == cat.Id)">@cat.Nombre</option>
+        }
+    </select>
+    <button type="submit" class="btn btn-ghost"><i class="fa-solid fa-filter"></i> Filtrar</button>
+    @if (Model.CategoriaId.HasValue || !string.IsNullOrWhiteSpace(Model.Buscar))
+    {
+        <a asp-page="Index" class="btn btn-ghost" title="Limpiar filtros"><i class="fa-solid fa-xmark"></i></a>
+    }
+    <span class="filter-count"><strong>@Model.Productos.Count</strong> mostrados</span>
+</form>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <section class="panel">
+            <div class="panel__head">
+                <h2 class="panel__title">
+                    <i class="fa-solid fa-mug-saucer"></i>
+                    <span>Listado de productos<small>Precios en COP</small></span>
+                </h2>
+            </div>
+            <div class="panel__body panel__body--flush">
+                @if (Model.Productos.Count == 0)
+                {
+                    <div class="empty-state">
+                        <span class="empty-state__icon"><i class="fa-solid fa-boxes-stacked"></i></span>
+                        <h3>No hay productos para mostrar</h3>
+                        <p>Crea un nuevo producto para publicarlo en la tienda.</p>
+                        <a asp-page="Crear" class="btn btn-accent btn-sm"><i class="fa-solid fa-plus"></i> Nuevo producto</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table class="gc-table table-cards">
+                            <thead>
+                                <tr>
+                                    <th>Producto</th>
+                                    <th>Categoría</th>
+                                    <th>Precio (COP)</th>
+                                    <th>Stock</th>
+                                    <th>Estado</th>
+                                    <th class="text-end">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var prod in Model.Productos)
+                                {
+                                    <tr>
+                                        <td data-label="Producto">
+                                            <div class="cell-title">
+                                                <img class="table-thumb" src="@prod.ImagenUrlOrDefault" alt="@prod.Nombre" data-img-fallback />
+                                                <div>
+                                                    <strong>@prod.Nombre</strong>
+                                                    @if (prod.Destacado)
+                                                    {
+                                                        <span class="cell-sub"><i class="fa-solid fa-star"></i> Destacado</span>
+                                                    }
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td data-label="Categoría">@(prod.Categoria?.Nombre ?? "Sin categoría")</td>
+                                        <td data-label="Precio"><strong>@prod.PrecioFormateado</strong></td>
+                                        <td data-label="Stock">@prod.Stock uds</td>
+                                        <td data-label="Estado">
+                                            <span class="badge-state @(prod.EstaDisponible ? "badge-state--ok" : "badge-state--danger")">
+                                                @(prod.EstaDisponible ? "Disponible" : "No disponible")
+                                            </span>
+                                        </td>
+                                        <td class="text-end" data-label="Acciones">
+                                            <div class="row-actions">
+                                                <a asp-page="/Tienda/Detalle" asp-route-id="@prod.Id" class="btn-icon" title="Ver en tienda">
+                                                    <i class="fa-solid fa-eye"></i>
+                                                </a>
+                                                <a asp-page="Editar" asp-route-id="@prod.Id" class="btn-icon" title="Editar producto">
+                                                    <i class="fa-solid fa-pen"></i>
+                                                </a>
+                                                <a asp-page="Eliminar" asp-route-id="@prod.Id" class="btn-icon btn-icon--danger" title="Eliminar producto">
+                                                    <i class="fa-solid fa-trash-can"></i>
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+
+    <div class="col-xl-4">
+        <section class="panel mb-4">
+            <div class="panel__head">
+                <h2 class="panel__title"><i class="fa-solid fa-folder-plus"></i> Nueva categoría</h2>
+            </div>
+            <div class="panel__body">
+                <form method="post" asp-page-handler="CrearCategoria" novalidate>
+                    <div class="mb-3">
+                        <label asp-for="NuevaCategoriaNombre" class="form-label">Nombre de categoría <span class="req">*</span></label>
+                        <input asp-for="NuevaCategoriaNombre" class="form-control" placeholder="Ej. Métodos Filtrados" maxlength="60" />
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="NuevaCategoriaDescripcion" class="form-label">Descripción breve</label>
+                        <input asp-for="NuevaCategoriaDescripcion" class="form-control" placeholder="Opcional" maxlength="220" />
+                    </div>
+                    <button type="submit" class="btn btn-accent w-100">
+                        <i class="fa-solid fa-plus"></i> Agregar categoría
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel__head">
+                <h2 class="panel__title"><i class="fa-solid fa-layer-group"></i> Categorías activas</h2>
+            </div>
+            <div class="panel__body">
+                @foreach (var cat in Model.Categorias)
+                {
+                    <div class="summary-item">
+                        <span><i class="@cat.Icono me-1"></i> @cat.Nombre</span>
+                        <strong>/@cat.Slug</strong>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+</div>

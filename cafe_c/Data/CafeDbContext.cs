@@ -12,6 +12,10 @@ public class CafeDbContext : DbContext
     public DbSet<Equipo> Equipos => Set<Equipo>();
     public DbSet<Mantenimiento> Mantenimientos => Set<Mantenimiento>();
     public DbSet<Tecnico> Tecnicos => Set<Tecnico>();
+    public DbSet<Categoria> Categorias => Set<Categoria>();
+    public DbSet<Producto> Productos => Set<Producto>();
+    public DbSet<Pedido> Pedidos => Set<Pedido>();
+    public DbSet<DetallePedido> DetallesPedido => Set<DetallePedido>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -60,6 +64,74 @@ public class CafeDbContext : DbContext
                 .WithMany(t => t.Mantenimientos)
                 .HasForeignKey(m => m.TecnicoId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Categoria>(entity =>
+        {
+            entity.ToTable("Categorias");
+            entity.HasKey(c => c.Id);
+            entity.Property(c => c.Nombre).IsRequired().HasMaxLength(60);
+            entity.Property(c => c.Slug).IsRequired().HasMaxLength(80);
+            entity.Property(c => c.Descripcion).HasMaxLength(220);
+            entity.Property(c => c.Icono).IsRequired().HasMaxLength(60);
+            entity.Property(c => c.Activa).HasDefaultValue(true);
+
+            entity.HasIndex(c => c.Nombre).IsUnique().HasDatabaseName("IX_Categorias_Nombre_Unico");
+            entity.HasIndex(c => c.Slug).IsUnique().HasDatabaseName("IX_Categorias_Slug_Unico");
+        });
+
+        modelBuilder.Entity<Producto>(entity =>
+        {
+            entity.ToTable("Productos");
+            entity.HasKey(p => p.Id);
+            entity.Property(p => p.Nombre).IsRequired().HasMaxLength(100);
+            entity.Property(p => p.Descripcion).IsRequired().HasMaxLength(600);
+            entity.Property(p => p.PrecioCop).HasPrecision(12, 0).IsRequired();
+            entity.Property(p => p.Stock).IsRequired();
+            entity.Property(p => p.Disponible).HasDefaultValue(true);
+            entity.Property(p => p.Destacado).HasDefaultValue(false);
+            entity.Property(p => p.ImagenUrl).HasMaxLength(500);
+            entity.Property(p => p.FechaCreacion).IsRequired();
+
+            entity.HasOne(p => p.Categoria)
+                .WithMany(c => c.Productos)
+                .HasForeignKey(p => p.CategoriaId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Pedido>(entity =>
+        {
+            entity.ToTable("Pedidos");
+            entity.HasKey(p => p.Id);
+            entity.Property(p => p.Codigo).IsRequired().HasMaxLength(24);
+            entity.Property(p => p.NombreCliente).IsRequired().HasMaxLength(80);
+            entity.Property(p => p.MesaODireccion).IsRequired().HasMaxLength(120);
+            entity.Property(p => p.MetodoPago).HasConversion<string>().HasMaxLength(30).IsRequired();
+            entity.Property(p => p.Notas).HasMaxLength(300);
+            entity.Property(p => p.Estado).HasConversion<string>().HasMaxLength(30).IsRequired();
+            entity.Property(p => p.TotalCop).HasPrecision(12, 0).IsRequired();
+            entity.Property(p => p.FechaCreacion).IsRequired();
+
+            entity.HasIndex(p => p.Codigo).IsUnique().HasDatabaseName("IX_Pedidos_Codigo_Unico");
+        });
+
+        modelBuilder.Entity<DetallePedido>(entity =>
+        {
+            entity.ToTable("DetallesPedido");
+            entity.HasKey(d => d.Id);
+            entity.Property(d => d.NombreProducto).IsRequired().HasMaxLength(100);
+            entity.Property(d => d.PrecioUnitarioCop).HasPrecision(12, 0).IsRequired();
+            entity.Property(d => d.Cantidad).IsRequired();
+
+            entity.HasOne(d => d.Pedido)
+                .WithMany(p => p.Detalles)
+                .HasForeignKey(d => d.PedidoId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(d => d.Producto)
+                .WithMany(p => p.DetallesPedido)
+                .HasForeignKey(d => d.ProductoId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
     }
 }

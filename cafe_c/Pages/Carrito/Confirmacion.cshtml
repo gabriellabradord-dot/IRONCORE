@@ -1,0 +1,84 @@
+@page "{codigo}"
+@model CafeC.Pages.Carrito.ConfirmacionModel
+@{
+    var pedido = Model.Pedido;
+    ViewData["Title"] = $"Pedido {pedido.Codigo}";
+    ViewData["Eyebrow"] = "Confirmación de pedido";
+}
+
+<div class="page-head">
+    <div>
+        <h2>¡Gracias por tu pedido, @pedido.NombreCliente!</h2>
+        <p>Tu orden fue registrada en nuestra barra y ya se encuentra en cola de preparación.</p>
+    </div>
+    <div class="page-head__actions">
+        <a asp-page="/Tienda/Index" class="btn btn-accent">
+            <i class="fa-solid fa-store"></i> Volver al catálogo
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <section class="panel">
+            <div class="panel__head">
+                <h2 class="panel__title">
+                    <i class="fa-solid fa-list-check"></i>
+                    <span>Detalle de productos<small>Código @pedido.Codigo</small></span>
+                </h2>
+            </div>
+            <div class="panel__body panel__body--flush">
+                <div class="table-wrap">
+                    <table class="gc-table table-cards">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th>Precio unitario</th>
+                                <th>Cantidad</th>
+                                <th class="text-end">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in pedido.Detalles)
+                            {
+                                <tr>
+                                    <td data-label="Producto"><strong>@item.NombreProducto</strong></td>
+                                    <td data-label="Unitario">@item.PrecioUnitarioCop.ToCop()</td>
+                                    <td data-label="Cantidad">@item.Cantidad</td>
+                                    <td class="text-end" data-label="Subtotal"><strong>@item.SubtotalFormateado</strong></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-lg-5">
+        <section class="panel">
+            <div class="panel__head">
+                <h2 class="panel__title">
+                    <i class="fa-solid fa-receipt"></i>
+                    <span>Resumen del comprobante</span>
+                </h2>
+            </div>
+            <div class="panel__body">
+                <div class="summary-item"><span>Código</span><strong>@pedido.Codigo</strong></div>
+                <div class="summary-item"><span>Estado</span><span class="@pedido.Estado.BadgeClass()">@pedido.Estado.ToDisplayName()</span></div>
+                <div class="summary-item"><span>Cliente</span><strong>@pedido.NombreCliente</strong></div>
+                <div class="summary-item"><span>Entrega</span><strong>@pedido.MesaODireccion</strong></div>
+                <div class="summary-item"><span>Método de pago</span><strong>@pedido.MetodoPago.ToDisplayName()</strong></div>
+                <div class="summary-item"><span>Fecha</span><strong>@pedido.FechaCreacion.ToString("dd/MM/yyyy HH:mm")</strong></div>
+                @if (!string.IsNullOrWhiteSpace(pedido.Notas))
+                {
+                    <div class="summary-item"><span>Notas</span><strong>@pedido.Notas</strong></div>
+                }
+                <div class="summary-item mt-3">
+                    <span>Total (COP)</span>
+                    <span class="price-tag price-tag--lg">@pedido.TotalFormateado</span>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>

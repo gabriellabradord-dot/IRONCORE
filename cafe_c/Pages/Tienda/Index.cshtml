@@ -1,0 +1,116 @@
+@page
+@model CafeC.Pages.Tienda.IndexModel
+@{
+    ViewData["Title"] = "Catálogo";
+    ViewData["Eyebrow"] = "Carta de cafetería · Precios en COP";
+}
+
+<div class="page-head">
+    <div>
+        <h2>Nuestra carta colombiana</h2>
+        <p>Elige entre cafés de origen, bebidas frías, panadería horneada y grano para llevar. Todos los precios están en pesos colombianos (COP).</p>
+    </div>
+    <div class="page-head__actions">
+        <a asp-page="/Carrito/Index" class="btn btn-accent">
+            <i class="fa-solid fa-cart-shopping"></i> Ver carrito
+        </a>
+    </div>
+</div>
+
+<div class="category-pills" aria-label="Filtrar por categoría">
+    <a asp-page="Index" asp-route-Buscar="@Model.Buscar" asp-route-Orden="@Model.Orden"
+       class="category-pill @(Model.CategoriaId is null ? "is-active" : "")">
+        <i class="fa-solid fa-border-all"></i>
+        <span>Todas</span>
+        <span class="category-pill__count">(@Model.TotalDisponibles)</span>
+    </a>
+    @foreach (var cat in Model.Categorias)
+    {
+        <a asp-page="Index" asp-route-CategoriaId="@cat.Id" asp-route-Buscar="@Model.Buscar" asp-route-Orden="@Model.Orden"
+           class="category-pill @(Model.CategoriaId == cat.Id ? "is-active" : "")">
+            <i class="@cat.Icono"></i>
+            <span>@cat.Nombre</span>
+            <span class="category-pill__count">(@cat.Productos.Count(p => p.Disponible))</span>
+        </a>
+    }
+</div>
+
+<form method="get" class="filter-bar">
+    <input type="hidden" name="CategoriaId" value="@Model.CategoriaId" />
+    <div class="filter-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="search" name="Buscar" value="@Model.Buscar" class="form-control" placeholder="Buscar espresso, pandebono, cold brew…" aria-label="Buscar productos" />
+    </div>
+    <select name="Orden" class="form-select" aria-label="Ordenar productos">
+        <option value="destacados" selected="@(Model.Orden == "destacados")">Destacados primero</option>
+        <option value="precio_asc" selected="@(Model.Orden == "precio_asc")">Menor precio (COP)</option>
+        <option value="precio_desc" selected="@(Model.Orden == "precio_desc")">Mayor precio (COP)</option>
+        <option value="nombre" selected="@(Model.Orden == "nombre")">Orden alfabético (A–Z)</option>
+    </select>
+    <button type="submit" class="btn btn-ghost"><i class="fa-solid fa-filter"></i> Aplicar</button>
+    @if (Model.CategoriaId.HasValue || !string.IsNullOrWhiteSpace(Model.Buscar) || Model.Orden != "destacados")
+    {
+        <a asp-page="Index" class="btn btn-ghost" title="Limpiar filtros"><i class="fa-solid fa-xmark"></i></a>
+    }
+    <span class="filter-count">
+        <strong>@Model.Productos.Count</strong> de @Model.TotalDisponibles productos
+    </span>
+</form>
+
+@if (Model.Productos.Count == 0)
+{
+    <div class="panel">
+        <div class="empty-state">
+            <span class="empty-state__icon"><i class="fa-solid fa-mug-hot"></i></span>
+            <h3>No encontramos productos</h3>
+            <p>Prueba cambiando el término de búsqueda o seleccionando otra categoría.</p>
+            <a asp-page="Index" class="btn btn-accent btn-sm">Ver toda la carta</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="equipment-grid">
+        @foreach (var prod in Model.Productos)
+        {
+            <article class="equipment-card">
+                <div class="equipment-card__media">
+                    <img src="@prod.ImagenUrlOrDefault" alt="@prod.Nombre" data-img-fallback decoding="async" />
+                    <span class="badge-state @(prod.EstaDisponible ? "badge-state--ok" : "badge-state--danger") equipment-card__badge">
+                        @(prod.EstaDisponible ? $"Stock: {prod.Stock}" : "Agotado")
+                    </span>
+                </div>
+                <div class="equipment-card__body">
+                    <span class="equipment-card__brand">@(prod.Categoria?.Nombre ?? "Cafetería")</span>
+                    <h3 class="equipment-card__name">
+                        <a asp-page="Detalle" asp-route-id="@prod.Id">@prod.Nombre</a>
+                    </h3>
+                    <p class="product-desc">@prod.Descripcion</p>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="price-tag">@prod.PrecioFormateado</span>
+                        @if (prod.Destacado)
+                        {
+                            <span class="chip"><i class="fa-solid fa-star"></i> Recomendado</span>
+                        }
+                    </div>
+                    <div class="equipment-card__actions">
+                        <a asp-page="Detalle" asp-route-id="@prod.Id" class="btn btn-ghost btn-sm">Ver detalle</a>
+                        @if (prod.EstaDisponible)
+                        {
+                            <form method="post" asp-page-handler="AgregarCarrito" class="m-0">
+                                <input type="hidden" name="productoId" value="@prod.Id" />
+                                <input type="hidden" name="cantidad" value="1" />
+                                <input type="hidden" name="CategoriaId" value="@Model.CategoriaId" />
+                                <input type="hidden" name="Buscar" value="@Model.Buscar" />
+                                <input type="hidden" name="Orden" value="@Model.Orden" />
+                                <button type="submit" class="btn btn-accent btn-sm">
+                                    <i class="fa-solid fa-cart-plus"></i> Agregar
+                                </button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+}

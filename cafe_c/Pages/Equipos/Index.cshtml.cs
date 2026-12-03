@@ -34,8 +34,10 @@ public class IndexModel : PageModel
 
         if (!string.IsNullOrWhiteSpace(Buscar))
         {
-            var termino = Buscar.Trim();
-            query = query.Where(e => e.Nombre.Contains(termino) || e.Marca.Contains(termino));
+            var terminoLower = Buscar.Trim().ToLower();
+            query = query.Where(e =>
+                e.Nombre.ToLower().Contains(terminoLower) ||
+                e.Marca.ToLower().Contains(terminoLower));
         }
 
         if (Estado.HasValue)

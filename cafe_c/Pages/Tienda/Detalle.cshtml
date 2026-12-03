@@ -1,0 +1,96 @@
+@page "{id:int}"
+@model CafeC.Pages.Tienda.DetalleModel
+@{
+    var prod = Model.Producto;
+    ViewData["Title"] = prod.Nombre;
+    ViewData["Eyebrow"] = prod.Categoria?.Nombre ?? "Producto";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="/Tienda/Index">Catálogo</a></li>
+        @if (prod.Categoria is not null)
+        {
+            <li class="breadcrumb-item">
+                <a asp-page="/Tienda/Index" asp-route-CategoriaId="@prod.CategoriaId">@prod.Categoria.Nombre</a>
+            </li>
+        }
+        <li class="breadcrumb-item active" aria-current="page">@prod.Nombre</li>
+    </ol>
+</nav>
+
+<section class="detail-hero mb-4">
+    <div class="detail-hero__media">
+        <img src="@prod.ImagenUrlOrDefault" alt="@prod.Nombre" data-img-fallback />
+    </div>
+    <div class="detail-hero__body">
+        <span class="detail-hero__kicker">
+            <i class="@(prod.Categoria?.Icono ?? "fa-solid fa-mug-hot")"></i> @(prod.Categoria?.Nombre ?? "Cafetería") · PROD-@prod.Id.ToString("D3")
+        </span>
+        <h2 class="detail-hero__title">@prod.Nombre</h2>
+        <p class="mt-2 mb-3" style="color:var(--muted);max-width:58ch;">@prod.Descripcion</p>
+
+        <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+            <span class="price-tag price-tag--lg">@prod.PrecioFormateado</span>
+            <span class="badge-state @(prod.EstaDisponible ? "badge-state--ok" : "badge-state--danger")">
+                @(prod.EstaDisponible ? $"Disponible ({prod.Stock} uds)" : "Agotado")
+            </span>
+        </div>
+
+        @if (prod.EstaDisponible)
+        {
+            <form method="post" class="d-flex flex-wrap align-items-center gap-3 mt-3">
+                <div class="qty-control">
+                    <label for="cantidad" class="form-label mb-0">Cantidad:</label>
+                    <input id="cantidad" name="cantidad" type="number" class="form-control" value="1" min="1" max="@prod.Stock" />
+                </div>
+                <button type="submit" class="btn btn-accent btn-lg">
+                    <i class="fa-solid fa-cart-plus"></i> Agregar al carrito
+                </button>
+                <a asp-page="/Carrito/Index" class="btn btn-ghost btn-lg">
+                    <i class="fa-solid fa-receipt"></i> Ir al carrito
+                </a>
+            </form>
+        }
+        else
+        {
+            <div class="mt-3">
+                <a asp-page="/Tienda/Index" class="btn btn-ghost">
+                    <i class="fa-solid fa-arrow-left"></i> Volver al catálogo
+                </a>
+            </div>
+        }
+    </div>
+</section>
+
+@if (Model.Relacionados.Count > 0)
+{
+    <section class="mt-4">
+        <div class="page-head">
+            <div>
+                <h2>También en @(prod.Categoria?.Nombre ?? "esta categoría")</h2>
+                <p>Otras opciones recomendadas para acompañar tu pedido.</p>
+            </div>
+        </div>
+        <div class="equipment-grid">
+            @foreach (var rel in Model.Relacionados)
+            {
+                <article class="equipment-card">
+                    <div class="equipment-card__media">
+                        <img src="@rel.ImagenUrlOrDefault" alt="@rel.Nombre" data-img-fallback decoding="async" />
+                    </div>
+                    <div class="equipment-card__body">
+                        <span class="equipment-card__brand">@(rel.Categoria?.Nombre)</span>
+                        <h3 class="equipment-card__name"><a asp-page="Detalle" asp-route-id="@rel.Id">@rel.Nombre</a></h3>
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="price-tag">@rel.PrecioFormateado</span>
+                        </div>
+                        <div class="equipment-card__actions">
+                            <a asp-page="Detalle" asp-route-id="@rel.Id" class="btn btn-ghost btn-sm">Ver producto</a>
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+    </section>
+}

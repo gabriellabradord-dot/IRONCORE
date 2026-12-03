@@ -1,0 +1,36 @@
+@page
+@model CafeC.Pages.Admin.Productos.CrearModel
+@{
+    ViewData["Title"] = "Nuevo producto";
+    ViewData["Eyebrow"] = "Administración";
+    ViewData.TemplateInfo.HtmlFieldPrefix = "Producto";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="Index">Admin Productos</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Nuevo producto</li>
+    </ol>
+</nav>
+
+<div class="page-head">
+    <div>
+        <h2>Crear producto en la carta</h2>
+        <p>Agrega una nueva bebida, acompañamiento o bolsa de café con precio en COP.</p>
+    </div>
+</div>
+
+<form method="post" class="panel" novalidate>
+    <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+    <partial name="_ProductoForm" model="Model.Producto" />
+    <div class="form-actions">
+        <a asp-page="Index" class="btn btn-ghost"><i class="fa-solid fa-arrow-left"></i> Cancelar</a>
+        <button type="submit" class="btn btn-accent">
+            <i class="fa-solid fa-floppy-disk"></i> Guardar producto
+        </button>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

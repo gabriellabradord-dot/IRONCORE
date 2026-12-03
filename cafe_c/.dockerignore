@@ -1,0 +1,12 @@
+bin/
+obj/
+tests/
+.git/
+.gitignore
+.env
+TestResults/
+*.db
+*.db-shm
+*.db-wal
+*.user
+*.suo

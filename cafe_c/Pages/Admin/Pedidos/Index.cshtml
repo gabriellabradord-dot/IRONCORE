@@ -1,0 +1,135 @@
+@page
+@model CafeC.Pages.Admin.Pedidos.IndexModel
+@{
+    ViewData["Title"] = "Pedidos";
+    ViewData["Eyebrow"] = "Administración de barra";
+}
+
+<div class="page-head">
+    <div>
+        <h2>Pedidos recibidos</h2>
+        <p>Consulta los pedidos realizados desde el carrito y actualiza su estado de preparación.</p>
+    </div>
+    <div class="page-head__actions">
+        <a asp-page="/Admin/Productos/Index" class="btn btn-ghost">
+            <i class="fa-solid fa-boxes-stacked"></i> Admin Productos
+        </a>
+    </div>
+</div>
+
+<section class="stat-grid" aria-label="Resumen de pedidos">
+    <article class="stat-card stat-card--orange">
+        <div class="stat-card__top">
+            <span class="stat-card__icon"><i class="fa-solid fa-receipt"></i></span>
+            <span class="stat-card__trend">Histórico</span>
+        </div>
+        <p class="stat-card__value">@Model.TotalPedidos</p>
+        <span class="stat-card__label">Total pedidos</span>
+        <div class="stat-card__foot"><i class="fa-solid fa-database"></i> Guardados en PostgreSQL</div>
+    </article>
+
+    <article class="stat-card stat-card--amber">
+        <div class="stat-card__top">
+            <span class="stat-card__icon"><i class="fa-solid fa-clock"></i></span>
+            <span class="stat-card__trend stat-card__trend--warn">Activos</span>
+        </div>
+        <p class="stat-card__value">@Model.Pendientes</p>
+        <span class="stat-card__label">Por atender</span>
+        <div class="stat-card__foot"><i class="fa-solid fa-mug-hot"></i> Pendientes o en preparación</div>
+    </article>
+
+    <article class="stat-card stat-card--neon">
+        <div class="stat-card__top">
+            <span class="stat-card__icon"><i class="fa-solid fa-peso-sign"></i></span>
+            <span class="stat-card__trend stat-card__trend--up">COP</span>
+        </div>
+        <p class="stat-card__value" style="font-size:clamp(1.8rem,3vw,2.6rem);">@Model.VentasTotalesCop.ToCop()</p>
+        <span class="stat-card__label">Ventas acumuladas</span>
+        <div class="stat-card__foot"><i class="fa-solid fa-chart-line"></i> Excluye pedidos cancelados</div>
+    </article>
+</section>
+
+<form method="get" class="filter-bar">
+    <select name="Estado" class="form-select" aria-label="Filtrar por estado">
+        <option value="">Todos los estados</option>
+        @foreach (var est in Enum.GetValues<EstadoPedido>())
+        {
+            <option value="@est" selected="@(Model.Estado == est)">@est.ToDisplayName()</option>
+        }
+    </select>
+    <button type="submit" class="btn btn-ghost"><i class="fa-solid fa-filter"></i> Filtrar</button>
+    @if (Model.Estado.HasValue)
+    {
+        <a asp-page="Index" class="btn btn-ghost" title="Limpiar"><i class="fa-solid fa-xmark"></i></a>
+    }
+</form>
+
+@if (Model.Pedidos.Count == 0)
+{
+    <div class="panel">
+        <div class="empty-state">
+            <span class="empty-state__icon"><i class="fa-solid fa-receipt"></i></span>
+            <h3>Aún no hay pedidos</h3>
+            <p>Cuando los clientes confirmen un pedido desde el carrito aparecerá aquí.</p>
+            <a asp-page="/Tienda/Index" class="btn btn-accent btn-sm">Ir al catálogo</a>
+        </div>
+    </div>
+}
+else
+{
+    <section class="panel">
+        <div class="panel__body panel__body--flush">
+            <div class="table-wrap">
+                <table class="gc-table table-cards">
+                    <thead>
+                        <tr>
+                            <th>Código / Fecha</th>
+                            <th>Cliente y entrega</th>
+                            <th>Detalle</th>
+                            <th>Total (COP)</th>
+                            <th>Estado</th>
+                            <th class="text-end">Actualizar estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var pedido in Model.Pedidos)
+                        {
+                            <tr>
+                                <td data-label="Código">
+                                    <strong>@pedido.Codigo</strong>
+                                    <span class="cell-sub">@pedido.FechaCreacion.ToString("dd/MM/yyyy HH:mm")</span>
+                                </td>
+                                <td data-label="Cliente">
+                                    <strong>@pedido.NombreCliente</strong>
+                                    <span class="cell-sub">@pedido.MesaODireccion · @pedido.MetodoPago.ToDisplayName()</span>
+                                </td>
+                                <td data-label="Detalle">
+                                    @foreach (var d in pedido.Detalles)
+                                    {
+                                        <div>@d.Cantidad × @d.NombreProducto</div>
+                                    }
+                                </td>
+                                <td data-label="Total"><strong>@pedido.TotalFormateado</strong></td>
+                                <td data-label="Estado">
+                                    <span class="@pedido.Estado.BadgeClass()">@pedido.Estado.ToDisplayName()</span>
+                                </td>
+                                <td class="text-end" data-label="Actualizar">
+                                    <form method="post" asp-page-handler="CambiarEstado" class="d-inline-flex gap-2 align-items-center m-0">
+                                        <input type="hidden" name="pedidoId" value="@pedido.Id" />
+                                        <select name="nuevoEstado" class="form-select form-select-sm" aria-label="Nuevo estado">
+                                            @foreach (var est in Enum.GetValues<EstadoPedido>())
+                                            {
+                                                <option value="@est" selected="@(pedido.Estado == est)">@est.ToDisplayName()</option>
+                                            }
+                                        </select>
+                                        <button type="submit" class="btn btn-ghost btn-sm">Guardar</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+}

@@ -1,0 +1,36 @@
+@page "{id:int}"
+@model CafeC.Pages.Admin.Productos.EditarModel
+@{
+    ViewData["Title"] = "Editar producto";
+    ViewData["Eyebrow"] = "Administración";
+    ViewData.TemplateInfo.HtmlFieldPrefix = "Producto";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="Index">Admin Productos</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Editar</li>
+    </ol>
+</nav>
+
+<div class="page-head">
+    <div>
+        <h2>Editar producto</h2>
+        <p>Actualiza el precio en COP, el stock disponible o la presentación del producto.</p>
+    </div>
+</div>
+
+<form method="post" asp-route-id="@Model.Producto.Id" class="panel" novalidate>
+    <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+    <partial name="_ProductoForm" model="Model.Producto" />
+    <div class="form-actions">
+        <a asp-page="Index" class="btn btn-ghost"><i class="fa-solid fa-arrow-left"></i> Cancelar</a>
+        <button type="submit" class="btn btn-accent">
+            <i class="fa-solid fa-floppy-disk"></i> Guardar cambios
+        </button>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

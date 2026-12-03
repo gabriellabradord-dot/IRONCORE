@@ -34,8 +34,10 @@ public class IndexModel : PageModel
 
         if (!string.IsNullOrWhiteSpace(Buscar))
         {
-            var termino = Buscar.Trim();
-            query = query.Where(t => t.Nombre.Contains(termino) || t.Especialidad.Contains(termino));
+            var terminoLower = Buscar.Trim().ToLower();
+            query = query.Where(t =>
+                t.Nombre.ToLower().Contains(terminoLower) ||
+                t.Especialidad.ToLower().Contains(terminoLower));
         }
 
         Tecnicos = await query.OrderBy(t => t.Nombre).ToListAsync();

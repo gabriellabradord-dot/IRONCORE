@@ -36,6 +36,39 @@ public enum TipoMantenimiento
     Calibracion = 3
 }
 
+/// <summary>
+/// Estado de un pedido realizado en la tienda.
+/// </summary>
+public enum EstadoPedido
+{
+    [Display(Name = "Pendiente")]
+    Pendiente = 0,
+
+    [Display(Name = "En Preparación")]
+    EnPreparacion = 1,
+
+    [Display(Name = "Entregado")]
+    Entregado = 2,
+
+    [Display(Name = "Cancelado")]
+    Cancelado = 3
+}
+
+/// <summary>
+/// Método de pago seleccionado por el cliente en el carrito.
+/// </summary>
+public enum MetodoPago
+{
+    [Display(Name = "Efectivo en caja")]
+    Efectivo = 0,
+
+    [Display(Name = "Nequi / Daviplata")]
+    NequiDaviplata = 1,
+
+    [Display(Name = "Tarjeta débito o crédito")]
+    Tarjeta = 2
+}
+
 public static class EnumDisplayExtensions
 {
     /// <summary>Obtiene el nombre visible definido con [Display(Name = "...")].</summary>
@@ -77,5 +110,17 @@ public static class TipoMantenimientoExtensions
         TipoMantenimiento.Inspeccion => "type-badge type-badge--inspeccion",
         TipoMantenimiento.Calibracion => "type-badge type-badge--calibracion",
         _ => "type-badge"
+    };
+}
+
+public static class EstadoPedidoExtensions
+{
+    public static string BadgeClass(this EstadoPedido estado) => estado switch
+    {
+        EstadoPedido.Pendiente => "badge-state badge-state--warn",
+        EstadoPedido.EnPreparacion => "type-badge type-badge--calibracion",
+        EstadoPedido.Entregado => "badge-state badge-state--ok",
+        EstadoPedido.Cancelado => "badge-state badge-state--danger",
+        _ => "badge-state"
     };
 }

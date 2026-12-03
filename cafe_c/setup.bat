@@ -4,39 +4,45 @@ cd /d "%~dp0"
 
 echo.
 echo =============================================
-echo   CAFÉCORE / CAFECORE - SETUP AUTOMATICO
+echo   CAFÉCORE - SETUP LOCAL CON DOCKER COMPOSE
 echo =============================================
 echo.
 
-echo [1/4] Restaurando dependencias...
-dotnet restore
-if errorlevel 1 goto :error
-
-echo [2/4] Verificando herramienta dotnet-ef...
-dotnet ef --version >nul 2>&1
-if errorlevel 1 (
-  echo Instalando dotnet-ef...
-  dotnet tool install --global dotnet-ef
+if not exist .env (
+  echo [1/3] Creando archivo .env desde .env.example...
+  copy /Y .env.example .env >nul
   if errorlevel 1 goto :error
-  set "PATH=%PATH%;%USERPROFILE%\.dotnet\tools"
+) else (
+  echo [1/3] Archivo .env ya existe.
 )
 
-echo [3/4] Aplicando migraciones y creando/actualizando SQLite...
-dotnet ef database update
+echo [2/4] Compilando publicacion local (.NET 10)...
+dotnet publish CafeC.csproj -c Release -o publish /p:UseAppHost=false
 if errorlevel 1 goto :error
 
-echo [4/4] Compilando proyecto...
-dotnet build
+echo [3/4] Construyendo y levantando contenedores (cafeteria_sql + cafeteria_web)...
+docker compose up -d --build
 if errorlevel 1 goto :error
+
+echo [4/4] Verificando estado de los servicios...
+docker compose ps
+if errorlevel 1 goto :error
+
+set "HOST_IP_ACTUAL=127.0.0.1"
+set "WEB_PORT_ACTUAL=5188"
+for /f "tokens=1,2 delims==" %%A in (.env) do (
+  if "%%A"=="HOST_IP" set "HOST_IP_ACTUAL=%%B"
+  if "%%A"=="WEB_PORT" set "WEB_PORT_ACTUAL=%%B"
+)
 
 echo.
 echo =============================================
-echo   SETUP COMPLETADO - PAGINA LISTA PARA USARSE
+echo   CAFÉCORE LISTO PARA USARSE
 echo =============================================
 echo.
-echo Ejecuta la app con: dotnet run
-echo URL: http://localhost:5188
-echo Usuario: admin  ^|  Contraseña: 12345
+echo Tienda publica: http://%HOST_IP_ACTUAL%:%WEB_PORT_ACTUAL%/Tienda
+echo Acceso Admin:   http://%HOST_IP_ACTUAL%:%WEB_PORT_ACTUAL%/Account/Login
+echo Usuario: admin  ^|  Contrasena: 12345
 echo.
 goto :eof
 

@@ -1,6 +1,13 @@
+using System.Text.Encodings.Web;
+using System.Text.Unicode;
 using CafeC.Data;
+using CafeC.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.WebEncoders;
+
+// Compatibilidad de DateTime.Today / fechas de formularios con PostgreSQL timestamp without time zone.
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,32 +25,76 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 
 builder.Services.AddAuthorization();
 
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.Cookie.Name = "CafeCore.Carrito";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+    options.IdleTimeout = TimeSpan.FromHours(6);
+});
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<CarritoService>();
+
+builder.Services.Configure<WebEncoderOptions>(options =>
+{
+    options.TextEncoderSettings = new TextEncoderSettings(
+        UnicodeRanges.BasicLatin,
+        UnicodeRanges.Latin1Supplement);
+});
+
 builder.Services.AddRazorPages(options =>
 {
     options.Conventions.AuthorizeFolder("/");
+    options.Conventions.AllowAnonymousToPage("/Index");
+    options.Conventions.AllowAnonymousToFolder("/Tienda");
+    options.Conventions.AllowAnonymousToFolder("/Carrito");
     options.Conventions.AllowAnonymousToPage("/Account/Login");
     options.Conventions.AllowAnonymousToPage("/Account/Register");
     options.Conventions.AllowAnonymousToPage("/Error");
 });
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-                       ?? "Data Source=cafecore.db";
-
-builder.Services.AddDbContext<CafeDbContext>(options =>
-    options.UseSqlite(connectionString));
+builder.Services.AddDbContext<CafeDbContext>((sp, options) =>
+{
+    var config = sp.GetRequiredService<IConfiguration>();
+    var useInMemory = config.GetValue<bool>("UseInMemoryDatabase");
+    if (useInMemory)
+    {
+        var inMemoryDbName = config["InMemoryDatabaseName"] ?? "CafeCoreTests";
+        options.UseInMemoryDatabase(inMemoryDbName);
+    }
+    else
+    {
+        var connectionString = config.GetConnectionString("DefaultConnection")
+                               ?? "Host=127.0.0.1;Port=5432;Database=cafeteria_db;Username=cafeteria";
+        options.UseNpgsql(connectionString, npgsql =>
+            npgsql.EnableRetryOnFailure(5, TimeSpan.FromSeconds(2), null));
+    }
+});
 
 var app = builder.Build();
 
-// Crea / actualiza la base de datos SQLite al iniciar.
+// Inicializa el esquema en PostgreSQL (o InMemory en pruebas) y carga los datos semilla.
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<CafeDbContext>();
-    await db.Database.MigrateAsync();
+    if (db.Database.IsRelational())
+    {
+        await db.Database.MigrateAsync();
+    }
+    else
+    {
+        await db.Database.EnsureCreatedAsync();
+    }
+
     await DbSeeder.SeedAsync(db);
 
-    // Limpieza: eliminar nombre de usuario hardcodeado antiguo si existe en datos semilla.
-    await db.Database.ExecuteSqlRawAsync(
-        "UPDATE Tecnicos SET Nombre = 'Roberto Vargas' WHERE Nombre = 'Carlos Mendoza';");
+    var tecnicoLegacy = await db.Tecnicos.FirstOrDefaultAsync(t => t.Nombre == "Carlos Mendoza");
+    if (tecnicoLegacy is not null)
+    {
+        tecnicoLegacy.Nombre = "Roberto Vargas";
+        await db.SaveChangesAsync();
+    }
 }
 
 if (!app.Environment.IsDevelopment())
@@ -54,11 +105,15 @@ if (!app.Environment.IsDevelopment())
 app.UseExceptionHandler("/Error");
 app.UseStatusCodePagesWithReExecute("/Error", "?code={0}");
 app.UseStaticFiles();
+app.UseSession();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapRazorPages();
+
+// Alias amigable para el catálogo público de productos.
+app.MapGet("/productos", () => Results.Redirect("/Tienda"));
 
 // Validación remota usada por el formulario de mantenimientos (lado del cliente).
 app.MapGet("/api/mantenimientos/validar-fecha", async (
@@ -90,3 +145,5 @@ app.MapGet("/api/mantenimientos/validar-fecha", async (
 });
 
 app.Run();
+
+public partial class Program { }

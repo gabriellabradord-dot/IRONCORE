@@ -1,16 +1,21 @@
 using CafeC.Data;
 using CafeC.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
 namespace CafeC.Pages;
 
+[AllowAnonymous]
 public class IndexModel : PageModel
 {
     private readonly CafeDbContext _db;
 
     public IndexModel(CafeDbContext db) => _db = db;
 
+    public int TotalProductos { get; private set; }
+    public int TotalCategorias { get; private set; }
+    public int TotalPedidos { get; private set; }
     public int TotalEquipos { get; private set; }
     public int Operativos { get; private set; }
     public int EnMantenimiento { get; private set; }
@@ -23,12 +28,43 @@ public class IndexModel : PageModel
     public int PorcentajeMantenimiento { get; private set; }
     public int PorcentajeFueraServicio { get; private set; }
 
+    public IList<Categoria> CategoriasActivas { get; private set; } = new List<Categoria>();
+    public IList<Producto> ProductosDestacados { get; private set; } = new List<Producto>();
     public IList<Mantenimiento> MantenimientosRecientes { get; private set; } = new List<Mantenimiento>();
-    public IList<Equipo> EquiposDestacados { get; private set; } = new List<Equipo>();
 
     public async Task OnGetAsync()
     {
         var hoy = DateTime.Today;
+
+        CategoriasActivas = await _db.Categorias
+            .AsNoTracking()
+            .Where(c => c.Activa)
+            .Include(c => c.Productos)
+            .OrderBy(c => c.Nombre)
+            .ToListAsync();
+
+        TotalCategorias = CategoriasActivas.Count;
+        TotalProductos = await _db.Productos.CountAsync(p => p.Disponible);
+        TotalPedidos = await _db.Pedidos.CountAsync();
+
+        ProductosDestacados = await _db.Productos
+            .AsNoTracking()
+            .Include(p => p.Categoria)
+            .Where(p => p.Disponible && p.Destacado)
+            .OrderBy(p => p.Nombre)
+            .Take(4)
+            .ToListAsync();
+
+        if (ProductosDestacados.Count == 0)
+        {
+            ProductosDestacados = await _db.Productos
+                .AsNoTracking()
+                .Include(p => p.Categoria)
+                .Where(p => p.Disponible)
+                .OrderBy(p => p.Nombre)
+                .Take(4)
+                .ToListAsync();
+        }
 
         var equipos = await _db.Equipos
             .AsNoTracking()
@@ -56,13 +92,7 @@ public class IndexModel : PageModel
             .Include(m => m.Tecnico)
             .OrderByDescending(m => m.Fecha)
             .ThenByDescending(m => m.Id)
-            .Take(6)
+            .Take(5)
             .ToListAsync();
-
-        EquiposDestacados = equipos
-            .OrderBy(e => e.Estado == EstadoEquipo.EnMantenimiento ? 0 : 1)
-            .ThenBy(e => e.Nombre)
-            .Take(3)
-            .ToList();
     }
 }

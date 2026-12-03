@@ -1,0 +1,63 @@
+@page "{id:int}"
+@model CafeC.Pages.Admin.Productos.EliminarModel
+@{
+    ViewData["Title"] = "Eliminar producto";
+    ViewData["Eyebrow"] = "Administración";
+    var prod = Model.Producto;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="Index">Admin Productos</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Eliminar</li>
+    </ol>
+</nav>
+
+<div class="page-head">
+    <div>
+        <h2>Eliminar producto</h2>
+        <p>El producto dejará de mostrarse en el catálogo público. Los pedidos históricos conservarán su registro.</p>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <section class="panel danger-panel">
+            <div class="panel__body">
+                <div class="d-flex gap-3 align-items-start mb-3">
+                    <span class="danger-icon"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                    <div>
+                        <h3 style="font-size:1.15rem;margin:0 0 4px;">¿Seguro que deseas eliminar este producto?</h3>
+                        <p style="font-size:.85rem;color:var(--muted);margin:0;">
+                            Esta acción eliminará «@prod.Nombre» de la base de datos.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="record-preview">
+                    <img src="@prod.ImagenUrlOrDefault" alt="@prod.Nombre" data-img-fallback
+                         style="width:110px;height:82px;object-fit:cover;border-radius:10px;flex:0 0 110px;border:1px solid var(--border-hard);" />
+                    <div class="flex-grow-1">
+                        <span class="equipment-card__brand">@(prod.Categoria?.Nombre ?? "Cafetería")</span>
+                        <p style="font-size:.98rem;font-weight:600;margin:0 0 6px;">@prod.Nombre</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <span class="price-tag">@prod.PrecioFormateado</span>
+                            <span class="chip">Stock: @prod.Stock</span>
+                        </div>
+                    </div>
+                </div>
+
+                <form method="post" asp-route-id="@prod.Id">
+                    <div class="form-actions mt-4">
+                        <a asp-page="Index" class="btn btn-ghost">
+                            <i class="fa-solid fa-arrow-left"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-danger-soft">
+                            <i class="fa-solid fa-trash-can"></i> Sí, eliminar producto
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>
