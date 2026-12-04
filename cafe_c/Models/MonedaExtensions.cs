@@ -2,9 +2,9 @@ using System.Globalization;
 
 namespace CafeC.Models;
 
-/// <summary>
-/// Utilidades de formato para precios en pesos colombianos (COP).
-/// </summary>
+
+
+
 public static class MonedaExtensions
 {
     private static readonly NumberFormatInfo CopNumberFormat = new()

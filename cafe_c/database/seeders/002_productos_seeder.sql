@@ -1,11 +1,11 @@
--- Seeder 002: Catálogo completo de las 3 secciones (nombres en minúsculas y sin caracteres especiales)
+
 PRAGMA foreign_keys = ON;
 
 INSERT OR IGNORE INTO Productos (
     Id, CategoriaId, Seccion, Subtipo, Nombre, Descripcion, SaboresDisponibles,
     PrecioCop, Stock, Disponible, Destacado, EsComboEspecial, ImagenUrl, FechaCreacion
 ) VALUES
--- ========================= SECCIÓN 1: PANADERÍA (Panes, Pasteles y Postres) =========================
+
 (1,  1, 'panaderia', 'pan',    'pandebono valluno especial',
     'Clásico pandebono dorado de almidón de yuca y queso costeño fundido en el centro.',
     'queso costeno tradicional|queso con bocadillo|doble queso campesino',
@@ -46,7 +46,7 @@ INSERT OR IGNORE INTO Productos (
     'espresso tradicional|amaretto suave|cacao oscuro',
     14800, 22, 1, 0, 0, 'https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?auto=format&fit=crop&w=1000&q=80', strftime('%Y-%m-%d %H:%M:%S', 'now', 'localtime')),
 
--- ========================= SECCIÓN 2: BEBIDAS (Cafés Calientes y Fríos) =========================
+
 (9,  3, 'bebidas', 'caliente', 'espresso doble origen huila',
     'Extracción doble intensa con notas a panela, caramelo tostado y chocolate negro.',
     NULL, 6500,  70, 1, 1, 1, 'https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=1000&q=80', strftime('%Y-%m-%d %H:%M:%S', 'now', 'localtime')),
@@ -79,7 +79,7 @@ INSERT OR IGNORE INTO Productos (
     'Espresso doble vertido sobre leche fría y hielo con hilos de caramelo de panela.',
     NULL, 11800, 45, 1, 0, 0, 'https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=1000&q=80', strftime('%Y-%m-%d %H:%M:%S', 'now', 'localtime')),
 
--- ========================= SECCIÓN 3: CAFÉ-GRANO (Bolsas de Grano Tostado) =========================
+
 (17, 5, 'cafe-grano', 'grano', 'bolsa huila reserva especial',
     'Grano entero lavado a 1850 msnm con notas dulces a miel, frutos rojos y caramelo.',
     NULL, 34000, 40, 1, 1, 1, 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=1000&q=80', strftime('%Y-%m-%d %H:%M:%S', 'now', 'localtime')),

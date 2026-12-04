@@ -72,7 +72,7 @@ public class LoginModel : PageModel
             return Page();
         }
 
-        // Obtener o generar el token activo en la tabla TokensAcceso.
+        
         var tokenActivo = cuenta.Tokens.FirstOrDefault(t =>
             t.Activo && (t.FechaExpiracion == null || t.FechaExpiracion > DateTime.Now));
 

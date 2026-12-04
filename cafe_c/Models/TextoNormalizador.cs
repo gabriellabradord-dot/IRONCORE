@@ -5,10 +5,10 @@ using System.Text.RegularExpressions;
 
 namespace CafeC.Models;
 
-/// <summary>
-/// Normaliza y valida textos que por regla de negocio deben ir estrictamente
-/// en minúsculas y sin caracteres especiales ni tildes (solo a-z, 0-9 y espacios).
-/// </summary>
+
+
+
+
 public static partial class TextoNormalizador
 {
     [GeneratedRegex(@"^[a-z0-9]+( [a-z0-9]+)*$")]
@@ -56,9 +56,9 @@ public static partial class TextoNormalizador
     }
 }
 
-/// <summary>
-/// Valida que el campo contenga únicamente minúsculas (a-z), números (0-9) y espacios simples.
-/// </summary>
+
+
+
 public sealed class MinusculasSinEspecialesAttribute : ValidationAttribute
 {
     public MinusculasSinEspecialesAttribute()

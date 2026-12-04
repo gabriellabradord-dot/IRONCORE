@@ -3,9 +3,9 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CafeC.Models;
 
-/// <summary>
-/// Item perteneciente a una de las 3 secciones (panaderia, bebidas, cafe-grano) dentro de una orden.
-/// </summary>
+
+
+
 public class DetallePedido
 {
     public int Id { get; set; }

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# ============================================================================
-# migrate.sh - Ejecuta las migraciones y seeders SQL sobre cafeteria.sqlite
-# Uso:
-#   ./database/migrate.sh          # aplica migraciones + seeders sin borrar datos previos
-#   ./database/migrate.sh --fresh  # recrea cafeteria.sqlite desde cero (como migrate:fresh --seed)
-# ============================================================================
+
+
+
+
+
+
 set -euo pipefail
 
 DB_DIR="$(cd "$(dirname "$0")" && pwd)"

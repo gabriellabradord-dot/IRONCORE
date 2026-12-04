@@ -1,4 +1,4 @@
--- Seeder 006: Los 10 repartidores (deliveries) disponibles para asignar a pedidos
+
 PRAGMA foreign_keys = ON;
 
 INSERT OR IGNORE INTO Repartidores (Id, Codigo, Nombre, Telefono, Vehiculo, Disponible) VALUES

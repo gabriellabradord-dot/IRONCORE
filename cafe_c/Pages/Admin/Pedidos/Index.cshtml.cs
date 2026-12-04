@@ -72,10 +72,10 @@ public class IndexModel : PageModel
             .Sum(p => p.TotalCop);
     }
 
-    /// <summary>
-    /// Etapa 1 -> Etapa 2: Confirma una orden pendiente (guardando pago confirmado y petición especial)
-    /// y la envía a "Próximos a entrega".
-    /// </summary>
+    
+    
+    
+    
     public async Task<IActionResult> OnPostConfirmarOrdenAsync(
         int pedidoId,
         bool pagoConfirmado,
@@ -102,10 +102,10 @@ public class IndexModel : PageModel
         return RedirectToPage();
     }
 
-    /// <summary>
-    /// Etapa 2 -> Etapa 3: Asigna uno de los 10 deliveries al pedido confirmado,
-    /// genera el comprobante PDF con el diseño de la página y pasa la orden a "Órdenes a entregar".
-    /// </summary>
+    
+    
+    
+    
     public async Task<IActionResult> OnPostAsignarDeliveryAsync(int pedidoId, int repartidorId)
     {
         var pedido = await _db.Pedidos
@@ -137,9 +137,9 @@ public class IndexModel : PageModel
         return RedirectToPage();
     }
 
-    /// <summary>
-    /// Descarga directa del comprobante PDF generado al asignar el delivery.
-    /// </summary>
+    
+    
+    
     public async Task<IActionResult> OnGetDescargarPdfAsync(int pedidoId)
     {
         var pedido = await _db.Pedidos
@@ -157,10 +157,10 @@ public class IndexModel : PageModel
         return File(bytes, "application/pdf", $"comprobante-{pedido.Codigo}.pdf");
     }
 
-    /// <summary>
-    /// Etapa 3 -> Final: En "Órdenes a entregar", recibe el comprobante PDF anexado y envía el pedido
-    /// mostrando el mensaje de "Pedido enviado".
-    /// </summary>
+    
+    
+    
+    
     public async Task<IActionResult> OnPostAnexarYEnviarAsync(int pedidoId, IFormFile? archivoComprobante)
     {
         var pedido = await _db.Pedidos
@@ -213,9 +213,9 @@ public class IndexModel : PageModel
         return RedirectToPage();
     }
 
-    /// <summary>
-    /// Cancela una orden y devuelve las unidades al stock de productos.
-    /// </summary>
+    
+    
+    
     public async Task<IActionResult> OnPostCancelarOrdenAsync(int pedidoId)
     {
         var pedido = await _db.Pedidos

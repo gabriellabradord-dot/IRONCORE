@@ -1,4 +1,4 @@
--- Migración 008: Tabla DetallesPedido (items en minúsculas sin especiales, sección, personalización y comentario <= 120 chars)
+
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS DetallesPedido (

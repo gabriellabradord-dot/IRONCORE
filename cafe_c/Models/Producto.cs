@@ -3,10 +3,10 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CafeC.Models;
 
-/// <summary>
-/// Item disponible en las 3 secciones de la cafetería (panaderia, bebidas, cafe-grano).
-/// Nombre estrictamente en minúsculas y sin caracteres especiales.
-/// </summary>
+
+
+
+
 public class Producto
 {
     public int Id { get; set; }

@@ -60,7 +60,7 @@ public class IndexModel : PageModel
         [StringLength(300, ErrorMessage = "La petición especial no puede superar los 300 caracteres.")]
         public string? PeticionEspecial { get; set; }
 
-        // Compatibilidad con envíos de formulario que usen Notas
+        
         public string? Notas { get; set; }
     }
 

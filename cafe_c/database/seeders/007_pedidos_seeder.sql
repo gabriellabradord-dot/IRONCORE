@@ -1,4 +1,4 @@
--- Seeder 007: Órdenes iniciales con NumeroLlegada (exclusivo Admin), subtotales de 3 secciones, impuesto y EstadoPago
+
 PRAGMA foreign_keys = ON;
 
 INSERT OR IGNORE INTO Pedidos (

@@ -2,9 +2,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CafeC.Models;
 
-/// <summary>
-/// Token registrado en la tabla TokensAcceso para autorizar peticiones entrantes.
-/// </summary>
+
+
+
 public class TokenAcceso
 {
     public int Id { get; set; }

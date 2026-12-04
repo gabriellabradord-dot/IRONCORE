@@ -4,9 +4,9 @@ using System.Text;
 
 namespace CafeC.Models;
 
-/// <summary>
-/// Categoría del catálogo asociada a una de las 3 secciones principales (panaderia, bebidas, cafe-grano).
-/// </summary>
+
+
+
 public class Categoria
 {
     public int Id { get; set; }

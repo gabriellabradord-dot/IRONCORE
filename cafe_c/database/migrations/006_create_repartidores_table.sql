@@ -1,4 +1,4 @@
--- Migración 006: Tabla Repartidores (los 10 deliveries disponibles para entregas)
+
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS Repartidores (

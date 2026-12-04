@@ -1,4 +1,4 @@
--- Seeder 003: Usuarios iniciales y sus tokens de acceso (Admin y Clientes)
+
 PRAGMA foreign_keys = ON;
 
 INSERT OR IGNORE INTO Usuarios (Id, NombreCompleto, Usuario, Email, Contrasena, Rol, Activo, FechaRegistro) VALUES

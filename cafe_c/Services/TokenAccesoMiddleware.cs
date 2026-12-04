@@ -5,11 +5,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CafeC.Services;
 
-/// <summary>
-/// Intercepta cada petición entrante y valida su token contra la tabla TokensAcceso en SQLite.
-/// Soporta header Authorization: Bearer &lt;token&gt;, X-Auth-Token, query ?token= o cookie CafeCore.Token.
-/// Si el token pertenece a un Administrador, habilita acceso a pedidos pendientes, gastos mensuales y stock de café.
-/// </summary>
+
+
+
+
+
 public sealed class TokenAccesoMiddleware
 {
     public const string TokenCookieName = "CafeCore.Token";
@@ -67,7 +67,7 @@ public sealed class TokenAccesoMiddleware
             }
         }
 
-        // Protección explícita por token para los endpoints JSON administrativos.
+        
         if (context.Request.Path.StartsWithSegments("/api/admin"))
         {
             if (context.User.Identity?.IsAuthenticated != true)

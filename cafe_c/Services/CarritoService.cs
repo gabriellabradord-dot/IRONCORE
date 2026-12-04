@@ -22,10 +22,10 @@ public sealed class CarritoItem
     public string SubtotalFormateado => SubtotalCop.ToCop();
 }
 
-/// <summary>
-/// Gestiona "La Orden" del comprador en sesión HTTP, agrupando por las 3 secciones
-/// (panaderia, bebidas, cafe-grano) y calculando subtotales más impuesto (8%).
-/// </summary>
+
+
+
+
 public class CarritoService
 {
     public const string SessionKey = "CafeCore.Orden.Items";

@@ -96,16 +96,16 @@ app.UseStaticFiles();
 app.UseSession();
 app.UseRouting();
 app.UseAuthentication();
-// Valida el token entrante (Bearer, X-Auth-Token, ?token= o cookie CafeCore.Token) contra SQLite.
+
 app.UseMiddleware<TokenAccesoMiddleware>();
 app.UseAuthorization();
 
 app.MapRazorPages();
 
-// Alias amigable para el catálogo público de productos.
+
 app.MapGet("/productos", () => Results.Redirect("/Tienda"));
 
-// API pública de consulta rápida del catálogo (items en minúsculas y sin caracteres especiales).
+
 app.MapGet("/api/catalogo", async (CafeDbContext db) =>
 {
     var productos = await db.Productos
@@ -130,7 +130,7 @@ app.MapGet("/api/catalogo", async (CafeDbContext db) =>
     return Results.Ok(productos);
 });
 
-// API pública para consultar el estado de un pedido por su código.
+
 app.MapGet("/api/pedidos/{codigo}", async (string codigo, CafeDbContext db) =>
 {
     var codigoNormalizado = codigo.Trim().ToUpperInvariant();
@@ -178,10 +178,10 @@ app.MapGet("/api/pedidos/{codigo}", async (string codigo, CafeDbContext db) =>
     });
 });
 
-// =========================================================================
-// Endpoints protegidos por Token de Administrador (/api/admin/*)
-// Acceso a: pedidos pendientes, gastos mensuales y stock de marcas de café.
-// =========================================================================
+
+
+
+
 app.MapGet("/api/admin/ordenes-pendientes", async (CafeDbContext db) =>
 {
     var pendientes = await db.Pedidos

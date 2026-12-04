@@ -1,4 +1,4 @@
--- Migración 004: Tabla StockMarcasCafe (stock de marcas de café en minúsculas y sin caracteres especiales)
+
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS StockMarcasCafe (

@@ -1,4 +1,4 @@
--- Migración 001: Tabla Categorias (agrupadas en las 3 secciones principales: panaderia, bebidas, cafe-grano)
+
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS Categorias (

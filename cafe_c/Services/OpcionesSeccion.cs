@@ -3,15 +3,15 @@ using CafeC.Models;
 
 namespace CafeC.Services;
 
-/// <summary>
-/// Opción elegible dentro de un formulario de personalización (tamaño, leche, sabor…).
-/// </summary>
+
+
+
 public sealed record OpcionProducto(string Clave, string Etiqueta, decimal RecargoCop);
 
-/// <summary>
-/// Reglas de personalización por sección de la cafetería virtual.
-/// Todo el recargo se calcula en el servidor para que el comprador no pueda alterar precios.
-/// </summary>
+
+
+
+
 public static class OpcionesSeccion
 {
     public static readonly IReadOnlyList<OpcionProducto> TamanosBebida = new[]

@@ -3,10 +3,10 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CafeC.Models;
 
-/// <summary>
-/// Orden registrada en la cafetería virtual.
-/// El Id y NumeroLlegada son exclusivos del panel de Administrador (nunca visibles al comprador).
-/// </summary>
+
+
+
+
 public class Pedido
 {
     public int Id { get; set; }
@@ -44,9 +44,9 @@ public class Pedido
     [Required]
     public MetodoPago MetodoPago { get; set; } = MetodoPago.Efectivo;
 
-    /// <summary>
-    /// En base de datos: "pago" (cuando paga con tarjeta) o "pago-contra-entrega" (cuando elige efectivo).
-    /// </summary>
+    
+    
+    
     [Required]
     [StringLength(30)]
     public string EstadoPago { get; set; } = "pago-contra-entrega";

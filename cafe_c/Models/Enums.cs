@@ -3,9 +3,9 @@ using System.Reflection;
 
 namespace CafeC.Models;
 
-/// <summary>
-/// Rol del usuario y de su token de acceso dentro de la cafetería virtual.
-/// </summary>
+
+
+
 public enum RolUsuario
 {
     [Display(Name = "Cliente")]
@@ -15,9 +15,9 @@ public enum RolUsuario
     Administrador = 1
 }
 
-/// <summary>
-/// Modalidad de entrega del pedido en la cafetería virtual.
-/// </summary>
+
+
+
 public enum ModalidadEntrega
 {
     [Display(Name = "Consumo en mesa")]
@@ -30,9 +30,9 @@ public enum ModalidadEntrega
     Domicilio = 2
 }
 
-/// <summary>
-/// Estado del ciclo de vida de una orden en la cafetería virtual.
-/// </summary>
+
+
+
 public enum EstadoPedido
 {
     [Display(Name = "Orden Pendiente")]
@@ -51,9 +51,9 @@ public enum EstadoPedido
     Cancelado = 4
 }
 
-/// <summary>
-/// Método de pago seleccionado por el cliente en el carrito.
-/// </summary>
+
+
+
 public enum MetodoPago
 {
     [Display(Name = "Efectivo (contra-entrega)")]
@@ -66,9 +66,9 @@ public enum MetodoPago
     Tarjeta = 2
 }
 
-/// <summary>
-/// Rubros de gastos mensuales operativos de la cafetería virtual.
-/// </summary>
+
+
+
 public enum CategoriaGasto
 {
     [Display(Name = "Materia prima e insumos")]

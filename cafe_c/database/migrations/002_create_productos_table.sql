@@ -1,4 +1,4 @@
--- Migración 002: Tabla Productos (items en minúsculas sin especiales, clasificados por Seccion y Subtipo)
+
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS Productos (

@@ -3,9 +3,9 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CafeC.Models;
 
-/// <summary>
-/// Cuenta registrada en la tabla Usuarios (administradores y clientes de la cafetería virtual).
-/// </summary>
+
+
+
 public class Usuario
 {
     public int Id { get; set; }

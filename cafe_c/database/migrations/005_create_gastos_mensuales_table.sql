@@ -1,4 +1,4 @@
--- Migración 005: Tabla GastosMensuales (control de gastos operativos mensuales en COP)
+
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS GastosMensuales (

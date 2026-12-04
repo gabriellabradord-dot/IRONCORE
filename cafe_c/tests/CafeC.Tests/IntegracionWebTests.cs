@@ -80,17 +80,17 @@ public class IntegracionWebTests
             AllowAutoRedirect = false
         });
 
-        // 1. Sin token -> 401
+        
         var sinToken = await client.GetAsync("/api/admin/ordenes-pendientes");
         Assert.Equal(HttpStatusCode.Unauthorized, sinToken.StatusCode);
 
-        // 2. Con token de cliente -> 403 Forbidden
+        
         using var reqCliente = new HttpRequestMessage(HttpMethod.Get, "/api/admin/gastos-mensuales");
         reqCliente.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ClienteToken);
         var conTokenCliente = await client.SendAsync(reqCliente);
         Assert.Equal(HttpStatusCode.Forbidden, conTokenCliente.StatusCode);
 
-        // 3. Con token de Admin -> 200 OK en pedidos pendientes, gastos mensuales y stock de marcas de café
+        
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", AdminToken);
 
         var pendientesResp = await client.GetAsync("/api/admin/ordenes-pendientes");
@@ -107,7 +107,7 @@ public class IntegracionWebTests
         Assert.Equal(HttpStatusCode.OK, stockResp.StatusCode);
         Assert.Contains("juan valdez", stockJson);
 
-        // 4. Verificar en SQLite que todas las marcas, items y los 10 deliveries cumplen las reglas
+        
         using var scope = testScope.Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<CafeDbContext>();
 
@@ -132,7 +132,7 @@ public class IntegracionWebTests
             AllowAutoRedirect = true
         });
 
-        // 1. Cliente crea pedido contra-entrega con petición especial "alergico a las nueces"
+        
         var tiendaHtml = await client.GetStringAsync("/Tienda");
         var tokenTienda = ExtraerVerificationToken(tiendaHtml);
 
@@ -170,13 +170,13 @@ public class IntegracionWebTests
             Assert.Equal(EstadoPedido.Pendiente, recienCreado.Estado);
         }
 
-        // 2. Admin entra con su Token (?token=tok_admin_cafecore_2026) al Centro de Órdenes
+        
         var adminHtml1 = await client.GetStringAsync($"/Admin/Pedidos?token={AdminToken}");
         Assert.Contains(codigoOrden, adminHtml1);
         Assert.Contains("alergico a las nueces", adminHtml1);
         var csrf1 = ExtraerVerificationToken(adminHtml1);
 
-        // 3. Etapa 1 -> Etapa 2: Confirmar orden pendiente -> pasa a "Próximos a entrega"
+        
         var confirmarResp = await client.PostAsync("/Admin/Pedidos?handler=ConfirmarOrden", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["pedidoId"] = pedidoId.ToString(),
@@ -188,7 +188,7 @@ public class IntegracionWebTests
         Assert.Equal(HttpStatusCode.OK, confirmarResp.StatusCode);
         Assert.Contains("Próximos a entrega", adminHtml2);
 
-        // 4. Etapa 2 -> Etapa 3: Asignar delivery #4 (DEL-04, Tlf 3207452164) -> genera PDF contra-entrega
+        
         var csrf2 = ExtraerVerificationToken(adminHtml2);
         var asignarResp = await client.PostAsync("/Admin/Pedidos?handler=AsignarDelivery", new FormUrlEncodedContent(new Dictionary<string, string>
         {
@@ -200,14 +200,14 @@ public class IntegracionWebTests
         Assert.Equal(HttpStatusCode.OK, asignarResp.StatusCode);
         Assert.Contains("DEL-04", adminHtml3);
 
-        // Descargar el comprobante PDF generado y verificar contenido contra-entrega
+        
         var pdfBytes = await client.GetByteArrayAsync($"/Admin/Pedidos?handler=DescargarPdf&pedidoId={pedidoId}");
         var pdfTexto = Encoding.Latin1.GetString(pdfBytes);
         Assert.StartsWith("%PDF-1.4", pdfTexto);
         Assert.Contains("PAGO CONTRA-ENTREGA , PENDIENTE $ 9.600 COP", pdfTexto);
         Assert.Contains("3207452164", pdfTexto);
 
-        // 5. Etapa 3 -> Final: En "Órdenes a entregar", anexar el comprobante PDF y enviar pedido
+        
         var csrf3 = ExtraerVerificationToken(adminHtml3);
         using var multipart = new MultipartFormDataContent();
         multipart.Add(new StringContent(pedidoId.ToString()), "pedidoId");
@@ -242,7 +242,7 @@ public class IntegracionWebTests
             AllowAutoRedirect = true
         });
 
-        // Panadería: pan con temperatura y sabor
+        
         var panHtml = await client.GetStringAsync("/Panaderia");
         var csrfPan = ExtraerVerificationToken(panHtml);
         await client.PostAsync("/Panaderia?handler=Agregar", new FormUrlEncodedContent(new Dictionary<string, string>
@@ -254,7 +254,7 @@ public class IntegracionWebTests
             ["__RequestVerificationToken"] = csrfPan
         }));
 
-        // Bebidas: tamaño mediano, leche de soya, azúcar y vainilla
+        
         var bebidaHtml = await client.GetStringAsync("/Bebidas");
         var csrfBebida = ExtraerVerificationToken(bebidaHtml);
         await client.PostAsync("/Bebidas?handler=Agregar", new FormUrlEncodedContent(new Dictionary<string, string>
@@ -269,7 +269,7 @@ public class IntegracionWebTests
             ["__RequestVerificationToken"] = csrfBebida
         }));
 
-        // Café-grano: bolsa de 500 g molida
+        
         var granoHtml = await client.GetStringAsync("/CafeGrano");
         var csrfGrano = ExtraerVerificationToken(granoHtml);
         await client.PostAsync("/CafeGrano?handler=Agregar", new FormUrlEncodedContent(new Dictionary<string, string>
@@ -281,14 +281,14 @@ public class IntegracionWebTests
             ["__RequestVerificationToken"] = csrfGrano
         }));
 
-        // La Orden muestra las 3 secciones y sus subtotales
+        
         var ordenHtml = await client.GetStringAsync("/Orden");
         Assert.Contains("pandebono valluno especial", ordenHtml);
         Assert.Contains("cappuccino cremoso artesanal", ordenHtml);
         Assert.Contains("bolsa narino geisha altura", ordenHtml);
         Assert.Contains("Total a pagar", ordenHtml);
 
-        // Confirmar con tarjeta ficticia => en base de datos queda como pago
+        
         var csrfOrden = ExtraerVerificationToken(ordenHtml);
         var confirmar = await client.PostAsync("/Orden?handler=Confirmar", new FormUrlEncodedContent(new Dictionary<string, string>
         {
@@ -334,12 +334,12 @@ public class IntegracionWebTests
             Assert.Equal(3, pedido.Detalles.Select(d => d.Seccion).Distinct().Count());
         }
 
-        // El comprador nunca ve Id ni NumeroLlegada en la confirmación
+        
         Assert.DoesNotContain("Llegada #", confirmacionHtml);
         Assert.DoesNotContain($"ID #{pedidoId}", confirmacionHtml);
         Assert.Contains(codigo, confirmacionHtml);
 
-        // El administrador sí ve Id y NumeroLlegada en su panel
+        
         var adminHtml = await client.GetStringAsync($"/Admin/Pedidos?token={AdminToken}");
         Assert.Contains($"ID #{pedidoId} · Llegada #{numeroLlegada}", adminHtml);
         Assert.Contains("alergico a las nueces", adminHtml);

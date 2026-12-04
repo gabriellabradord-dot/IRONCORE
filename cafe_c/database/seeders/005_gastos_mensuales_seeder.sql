@@ -1,4 +1,4 @@
--- Seeder 005: Gastos mensuales operativos en COP
+
 PRAGMA foreign_keys = ON;
 
 INSERT OR IGNORE INTO GastosMensuales (Id, Anio, Mes, Concepto, CategoriaGasto, Proveedor, MontoCop, Pagado, FechaGasto, Observaciones) VALUES

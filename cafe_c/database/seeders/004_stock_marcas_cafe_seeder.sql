@@ -1,4 +1,4 @@
--- Seeder 004: Stock de marcas de café en minúsculas y sin caracteres especiales
+
 PRAGMA foreign_keys = ON;
 
 INSERT OR IGNORE INTO StockMarcasCafe (Id, Marca, Origen, TipoTostion, StockKilos, BolsasDisponibles, CostoKiloCop, Disponible, UltimaReposicion) VALUES

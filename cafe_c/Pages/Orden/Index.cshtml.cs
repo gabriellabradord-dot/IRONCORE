@@ -64,7 +64,7 @@ public class IndexModel : PageModel
         [StringLength(120, ErrorMessage = "La petición especial no puede superar los 120 caracteres.")]
         public string? PeticionEspecial { get; set; }
 
-        // Datos ficticios de la tarjeta (solo demostración, no se persisten).
+        
         public string? TarjetaNumero { get; set; }
         public string? TarjetaTitular { get; set; }
         public string? TarjetaVencimiento { get; set; }

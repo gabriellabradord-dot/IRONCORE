@@ -3,9 +3,9 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CafeC.Models;
 
-/// <summary>
-/// Registro de gasto operativo mensual de la cafetería virtual.
-/// </summary>
+
+
+
 public class GastoMensual
 {
     public int Id { get; set; }

@@ -30,7 +30,7 @@ public class CrearModel : PageModel
 
     public async Task<IActionResult> OnPostAsync()
     {
-        // Normalizar siempre el nombre del item a minúsculas y sin caracteres especiales.
+        
         Producto.Nombre = TextoNormalizador.NormalizarMinusculasSinEspeciales(Producto.Nombre);
         ModelState.Remove("Producto.Nombre");
         if (!TryValidateModel(Producto, nameof(Producto)))

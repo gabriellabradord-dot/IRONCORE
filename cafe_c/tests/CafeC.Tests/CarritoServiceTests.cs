@@ -46,7 +46,7 @@ public class CarritoServiceTests
         };
 
         var (ok1, _) = servicio.Agregar(espresso, 2);
-        var (ok2, _) = servicio.Agregar(espresso, 5); // Se debe limitar al stock de 3
+        var (ok2, _) = servicio.Agregar(espresso, 5); 
 
         Assert.True(ok1);
         Assert.True(ok2);

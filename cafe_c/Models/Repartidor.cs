@@ -2,9 +2,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CafeC.Models;
 
-/// <summary>
-/// Repartidor (delivery) perteneciente a la flota de 10 deliveries de la cafetería virtual.
-/// </summary>
+
+
+
 public class Repartidor
 {
     public int Id { get; set; }

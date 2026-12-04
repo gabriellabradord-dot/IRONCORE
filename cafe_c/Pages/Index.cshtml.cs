@@ -20,7 +20,7 @@ public class IndexModel : PageModel
 
     public async Task<IActionResult> OnGetAsync()
     {
-        // Si entra un Administrador, va directamente a su Dashboard exclusivo sin ver tienda.
+        
         if (User.IsInRole(nameof(RolUsuario.Administrador)))
         {
             return RedirectToPage("/Admin/Index");

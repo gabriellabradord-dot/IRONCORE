@@ -35,7 +35,7 @@ public class IndexModel : PageModel
 
     public async Task<IActionResult> OnPostAgregarMarcaAsync()
     {
-        // Regla obligatoria: marcas y orígenes en minúsculas y sin caracteres especiales.
+        
         NuevaMarca.Marca = TextoNormalizador.NormalizarMinusculasSinEspeciales(NuevaMarca.Marca);
         NuevaMarca.Origen = TextoNormalizador.NormalizarMinusculasSinEspeciales(NuevaMarca.Origen);
         NuevaMarca.TipoTostion = TextoNormalizador.NormalizarMinusculasSinEspeciales(NuevaMarca.TipoTostion);

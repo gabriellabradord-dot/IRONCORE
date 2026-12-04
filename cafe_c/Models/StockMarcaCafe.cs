@@ -3,9 +3,9 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CafeC.Models;
 
-/// <summary>
-/// Inventario de marcas de café en grano (en minúsculas y sin caracteres especiales).
-/// </summary>
+
+
+
 public class StockMarcaCafe
 {
     public int Id { get; set; }

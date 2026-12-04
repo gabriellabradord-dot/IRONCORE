@@ -1,4 +1,4 @@
--- Migración 007: Tabla Pedidos (incluye NumeroLlegada solo visible para Admin, subtotales de las 3 secciones, impuesto y EstadoPago)
+
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS Pedidos (

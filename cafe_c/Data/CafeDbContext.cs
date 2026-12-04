@@ -3,9 +3,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CafeC.Data;
 
-/// <summary>
-/// Contexto ligero de lectura/escritura sobre las tablas definidas en database/cafeteria.sqlite.
-/// </summary>
+
+
+
 public class CafeDbContext : DbContext
 {
     public CafeDbContext(DbContextOptions<CafeDbContext> options) : base(options)

@@ -1,7 +1,7 @@
--- ============================================================================
--- CAFÉCORE · Esquema SQLite Consolidado (Cafetería Virtual - 3 Secciones)
--- Archivo SQLite listo para DBeaver Community: database/cafeteria.sqlite
--- ============================================================================
+
+
+
+
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS Categorias (

@@ -4,10 +4,10 @@ using CafeC.Models;
 
 namespace CafeC.Services;
 
-/// <summary>
-/// Genera comprobantes de entrega en formato PDF 1.4 nativo con la estética oscura/dorada
-/// de CAFÉCORE (#120d09, #1b140f, #d4a017, #8b5e34), sin dependencias externas pesadas.
-/// </summary>
+
+
+
+
 public sealed class ComprobantePdfService
 {
     private readonly IWebHostEnvironment _env;
@@ -36,12 +36,12 @@ public sealed class ComprobantePdfService
         var ic = CultureInfo.InvariantCulture;
         var ops = new StringBuilder(4096);
 
-        // 1. Fondo completo espresso oscuro (#120d09) y marco dorado (#d4a017)
+        
         FillRect(ops, 0, 0, 595, 842, 0.071, 0.051, 0.035);
         StrokeRect(ops, 22, 22, 551, 798, 1.2, 0.831, 0.627, 0.090);
         StrokeRect(ops, 26, 26, 543, 790, 0.4, 0.545, 0.369, 0.204);
 
-        // 2. Franja superior café tostado + dorado (encabezado de marca CAFÉCORE)
+        
         FillRect(ops, 36, 728, 523, 78, 0.135, 0.098, 0.071);
         FillRect(ops, 36, 802, 523, 4, 0.831, 0.627, 0.090);
         StrokeRect(ops, 36, 728, 523, 78, 0.8, 0.831, 0.627, 0.090);
@@ -51,7 +51,7 @@ public sealed class ComprobantePdfService
         DrawText(ops, "F1", 9, 52, 740, 0.780, 0.722, 0.647,
             $"Emitido: {DateTime.Now.ToString("dd/MM/yyyy HH:mm", ic)}   |   Modalidad: {pedido.ModalidadEntrega.ToDisplayName()}");
 
-        // Chip de número de orden arriba a la derecha
+        
         FillRect(ops, 392, 744, 152, 44, 0.220, 0.145, 0.086);
         StrokeRect(ops, 392, 744, 152, 44, 0.9, 0.941, 0.757, 0.294);
         DrawText(ops, "F1", 8, 404, 773, 0.831, 0.627, 0.090, "NÚMERO DE ORDEN");
@@ -59,7 +59,7 @@ public sealed class ComprobantePdfService
 
         double cursorY = 708;
 
-        // 3. Panel de Datos de Entrega y Repartidor Asignado
+        
         FillRect(ops, 36, cursorY - 108, 523, 108, 0.106, 0.078, 0.059);
         StrokeRect(ops, 36, cursorY - 108, 523, 108, 0.7, 0.545, 0.369, 0.204);
         DrawText(ops, "F2", 10, 50, cursorY - 18, 0.941, 0.757, 0.294, "DATOS DE ENTREGA Y DELIVERY ASIGNADO");
@@ -80,7 +80,7 @@ public sealed class ComprobantePdfService
 
         cursorY -= 124;
 
-        // 4. Cuadro de Petición Especial (ej. alérgico a las nueces)
+        
         var peticion = string.IsNullOrWhiteSpace(pedido.PeticionEspecial)
             ? "Sin peticiones especiales registradas."
             : pedido.PeticionEspecial.Trim();
@@ -92,7 +92,7 @@ public sealed class ComprobantePdfService
 
         cursorY -= 68;
 
-        // 5. Tabla de Items (en minúsculas y sin caracteres especiales)
+        
         FillRect(ops, 36, cursorY - 24, 523, 24, 0.200, 0.135, 0.085);
         StrokeRect(ops, 36, cursorY - 24, 523, 24, 0.6, 0.831, 0.627, 0.090);
         DrawText(ops, "F2", 9, 50, cursorY - 16, 0.941, 0.757, 0.294, "ITEM (MINÚSCULAS)");
@@ -117,7 +117,7 @@ public sealed class ComprobantePdfService
             cursorY -= 22;
         }
 
-        // Fila Total en COP
+        
         FillRect(ops, 36, cursorY - 30, 523, 30, 0.165, 0.115, 0.075);
         StrokeRect(ops, 36, cursorY - 30, 523, 30, 0.8, 0.831, 0.627, 0.090);
         DrawText(ops, "F2", 11, 50, cursorY - 19, 0.961, 0.937, 0.902,
@@ -126,10 +126,10 @@ public sealed class ComprobantePdfService
 
         cursorY -= 48;
 
-        // 6. Bloque Condicional Principal exigido por negocio (PAGA vs NO PAGA / CONTRA-ENTREGA)
+        
         if (pedido.PagoConfirmado)
         {
-            // Orden PAGA: Número de orden, dirección, tlf del repartidor y "Gracias por su compra"
+            
             FillRect(ops, 36, cursorY - 108, 523, 108, 0.086, 0.245, 0.155);
             StrokeRect(ops, 36, cursorY - 108, 523, 108, 1.4, 0.608, 0.824, 0.478);
 
@@ -144,7 +144,7 @@ public sealed class ComprobantePdfService
         }
         else
         {
-            // Orden NO PAGA: "pago contra-entrega , pendiente **** cop"
+            
             FillRect(ops, 36, cursorY - 108, 523, 108, 0.340, 0.086, 0.110);
             StrokeRect(ops, 36, cursorY - 108, 523, 108, 1.4, 0.941, 0.757, 0.294);
 
@@ -158,7 +158,7 @@ public sealed class ComprobantePdfService
                 $"El repartidor recaudará {pedido.TotalFormateado} al momento de entregar el pedido.");
         }
 
-        // Pie del comprobante
+        
         DrawText(ops, "F1", 8.5, 52, 42, 0.62, 0.56, 0.49,
             "CAFÉCORE · Cafetería Virtual Colombiana · Documento generado automáticamente al asignar delivery.");
 
@@ -238,27 +238,27 @@ public sealed class ComprobantePdfService
 
         var offsets = new long[6];
 
-        // 1: Catalog
+        
         offsets[1] = ms.Position;
         WriteAscii("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
 
-        // 2: Pages
+        
         offsets[2] = ms.Position;
         WriteAscii("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
 
-        // 3: Page (A4 595 x 842)
+        
         offsets[3] = ms.Position;
         WriteAscii("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>\nendobj\n");
 
-        // 4: Font Helvetica (WinAnsiEncoding para acentos en español)
+        
         offsets[4] = ms.Position;
         WriteAscii("4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n");
 
-        // 5: Font Helvetica-Bold
+        
         offsets[5] = ms.Position;
         WriteAscii("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n");
 
-        // 6: Content stream
+        
         var offset6 = ms.Position;
         WriteAscii($"6 0 obj\n<< /Length {streamBytes.Length} >>\nstream\n");
         ms.Write(streamBytes, 0, streamBytes.Length);

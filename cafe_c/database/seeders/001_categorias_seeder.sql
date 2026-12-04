@@ -1,4 +1,4 @@
--- Seeder 001: Categorías organizadas en las 3 secciones principales
+
 PRAGMA foreign_keys = ON;
 
 INSERT OR IGNORE INTO Categorias (Id, Nombre, Slug, Seccion, Descripcion, Icono, Activa) VALUES

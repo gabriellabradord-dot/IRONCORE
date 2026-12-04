@@ -1,4 +1,4 @@
--- Migración 003: Tablas Usuarios y TokensAcceso (validación de peticiones por token admin/cliente)
+
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS Usuarios (
