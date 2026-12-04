@@ -25,7 +25,10 @@ def render(source: Path, formato: str, destino: Path) -> None:
     peticion = urllib.request.Request(
         KROKI.format(formato=formato),
         data=datos,
-        headers={"Content-Type": "text/plain; charset=utf-8"},
+        headers={
+            "Content-Type": "text/plain; charset=utf-8",
+            "User-Agent": "CAFECORE-Diagramas/1.0",
+        },
         method="POST",
     )
     with urllib.request.urlopen(peticion, timeout=90) as respuesta:
