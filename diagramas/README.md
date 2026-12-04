@@ -2,7 +2,7 @@
 
 Diagramas del sistema real de la cafetería **CAFÉCORE**, generados desde el esquema, las rutas y el código de `cafe_c`.
 
-> **Nota importante sobre MySQL:** la aplicación de este repositorio usa **SQLite** (`database/cafeteria.sqlite`) con Entity Framework Core. Los diagramas ER representan el modelo real. Al final de este documento está la equivalencia de tipos para llevarlo a **MySQL 8** si el informe o la exposición lo exigen.
+> **Nota importante sobre MySQL:** la aplicación de este repositorio usa **SQLite** (`database/cafeteria.sqlite`) con Entity Framework Core. Los diagramas 1 y 2 representan el modelo real con sus tipos SQLite. El diagrama 9 es la versión equivalente para **MySQL 8**, útil si el informe o la exposición lo exigen. La aplicación no cambia de motor.
 
 ## Índice
 
@@ -16,6 +16,7 @@ Diagramas del sistema real de la cafetería **CAFÉCORE**, generados desde el es
 | 6 | Flujo del pedido en el panel admin | [`06_flujo_pedido_admin.mmd`](06_flujo_pedido_admin.mmd) | [SVG](svg/06_flujo_pedido_admin.svg) · [PNG](png/06_flujo_pedido_admin.png) |
 | 7 | Estados de la orden y del pedido | [`07_estados_pedido.mmd`](07_estados_pedido.mmd) | [SVG](svg/07_estados_pedido.svg) · [PNG](png/07_estados_pedido.png) |
 | 8 | Arquitectura general y persistencia | [`08_arquitectura_general.mmd`](08_arquitectura_general.mmd) | [SVG](svg/08_arquitectura_general.svg) · [PNG](png/08_arquitectura_general.png) |
+| 9 | Modelo ER equivalente en MySQL 8 | [`09_modelo_er_mysql.mmd`](09_modelo_er_mysql.mmd) | [SVG](svg/09_modelo_er_mysql.svg) · [PNG](png/09_modelo_er_mysql.png) |
 
 Abre [`index.html`](index.html) para ver todos los diagramas en una sola página.
 
@@ -33,6 +34,8 @@ Abre [`index.html`](index.html) para ver todos los diagramas en una sola página
 | Cookie del token | `CafeCore.Token` (8 horas) |
 | Cookie del carrito | `CafeCore.Carrito` (6 horas) |
 
+> El token `adm_shield_cafecore_master_2026` lo crea el seeder `003_usuarios_y_tokens_seeder.sql`. Si el administrador inicia sesión y no tuviera un token activo, el sistema genera uno nuevo con el prefijo `adm_shield_`.
+
 Token de cliente para demostrar el rechazo `403`:
 
 | Dato | Valor |
@@ -41,6 +44,15 @@ Token de cliente para demostrar el rechazo `403`:
 | Tipo de credencial | `CLIENTE_TIENDA` |
 | Clave de firma | `NULL` |
 | Permisos | `ARMAR_ORDEN`, `PROCESO_PEDIDO`, `DESCARGAR_COMPROBANTE` |
+
+### Leyenda de cardinalidades del ER
+
+| Símbolo Mermaid | Significado |
+|-----------------|-------------|
+| `||--||` | uno a uno obligatorio |
+| `||--o{` | uno a muchos |
+| `o|--o{` | cero o uno a muchos (FK opcional) |
+| `||--|{` | uno a uno o más |
 
 ### Cómo se envía el token
 
@@ -63,6 +75,29 @@ Cookie: CafeCore.Token=adm_shield_cafecore_master_2026
 
 El login con rol `Administrador` redirige directamente a `/Admin/Index`; el administrador no entra a `/Index`, `/Panaderia`, `/Bebidas` ni `/CafeGrano`.
 
+### Prueba rápida del token
+
+Con la aplicación corriendo en `http://localhost:5188`:
+
+```bash
+# 401: sin token
+curl -i http://localhost:5188/api/admin/ordenes-pendientes
+
+# 403: token de cliente
+curl -i -H "Authorization: Bearer cli_tienda_camila_demo_2026" \
+  http://localhost:5188/api/admin/ordenes-pendientes
+
+# 200: token del administrador
+curl -i -H "Authorization: Bearer adm_shield_cafecore_master_2026" \
+  http://localhost:5188/api/admin/ordenes-pendientes
+```
+
+También puede abrirse el panel directamente con:
+
+```text
+http://localhost:5188/Admin/Pedidos?token=adm_shield_cafecore_master_2026
+```
+
 ## Flujo resumido del comprador
 
 1. El cliente entra a `/Index` y elige **Panadería**, **Bebidas** o **Café-Grano**.
@@ -83,6 +118,8 @@ El login con rol `Administrador` redirige directamente a `/Admin/Index`; el admi
 - Restricciones importantes: `Pedidos.OrdenClienteId`, `Pedidos.Codigo` y `Pedidos.NumeroLlegada` son únicos; el comentario está limitado a 120 caracteres; los estados y métodos de pago usan `CHECK`.
 
 ### Equivalencia para MySQL 8
+
+El diagrama **9** muestra el mismo modelo con tipos MySQL. Esta es la equivalencia aplicada:
 
 | SQLite (real) | MySQL 8 sugerido |
 |---------------|------------------|
@@ -118,3 +155,4 @@ El script usa la API pública de [Kroki](https://kroki.io/) y requiere conexión
 - **Figura 6.** Flujo operativo del pedido en el panel administrativo.
 - **Figura 7.** Máquina de estados de la orden y del pedido.
 - **Figura 8.** Arquitectura general, servicios y persistencia.
+- **Figura 9.** Modelo equivalente en MySQL 8 (si se exige ese motor).

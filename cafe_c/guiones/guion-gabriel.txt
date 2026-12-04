@@ -1,52 +1,89 @@
 GUION — GABRIEL
-Tema: base de datos + visual del dashboard
+Tema: backend: composición, autenticación, APIs y generación de PDF
 Duración: 5:00
+Reparto: Gabriel = backend; Paulina = base de datos y migraciones; Miguel = lógica de negocio y estructura Razor.
+Nota: los números de línea corresponden a esta copia del proyecto.
 
 PREPARACIÓN
 Proyecto: /home/gabriel/Proyectos/IRONCORE/cafe_c
-Abrir: database/schema.sql, database/migrate.sh, Data/CafeDbContext.cs, Pages/Admin/Index.cshtml.cs y /Admin/Index.
-Tener una terminal en la carpeta del proyecto y la aplicación corriendo con “dotnet run”.
+Abrir: Program.cs, Pages/Account/Login.cshtml.cs, Services/TokenAccesoMiddleware.cs, Services/ComprobantePdfService.cs y database/seeders/003_usuarios_y_tokens_seeder.sql.
+Tener una terminal en la carpeta del proyecto con “dotnet run” y otra para “curl”. Anotar la URL que imprime dotnet run.
+Tokens de prueba: admin “adm_shield_cafecore_master_2026”; cliente “cli_tienda_camila_demo_2026”.
 
 [0:00–0:20] PRESENTACIÓN
-Buenos días. Soy Gabriel y me encargo de la base de datos. Voy a mostrar cómo están definidas las tablas, cómo se reconstruye la base y cómo esos datos alimentan el dashboard del administrador. También mostraré el visual de ese panel, porque el frontend lo cubrimos entre los tres.
+Soy Gabriel y me encargo del backend. Voy a mostrar cómo se arma la aplicación, cómo se autentica un usuario, cómo se exponen las APIs y cómo se genera el comprobante PDF. La base de datos la explica Paulina; la lógica del negocio y las páginas Razor, Miguel.
 
-[0:20–1:35] BLOQUE 1: EL ESQUEMA
-Abro database/schema.sql y voy a la tabla Pedidos, líneas 176 a 212.
-- Línea 179: “NumeroLlegada INTEGER NOT NULL”. Es el turno de llegada a la cafetería, distinto del Id interno.
-- Línea 188: “EstadoPago ... CHECK (EstadoPago IN ('pago', 'pago-contra-entrega'))”. La base solo acepta pago con tarjeta o pago contra-entrega.
-- Líneas 192 a 196: los tres subtotales por sección, el impuesto y el total. Todos tienen CHECK para que no sean negativos.
-- Líneas 215 y 216: “IX_Pedidos_Codigo_Unico” e “IX_Pedidos_NumeroLlegada_Unico”. No puede haber dos órdenes con el mismo código ni con el mismo turno.
+[0:20–1:15] BLOQUE 1: PROGRAM.CS, EL PUNTO DONDE SE ARMA TODO
+Abro Program.cs.
+- Línea 12: se crea el builder de la aplicación.
+- Líneas 14 a 24: autenticación por cookie “CafeCore.Auth”; LoginPath y LogoutPath en /Account; HttpOnly; expiración deslizante de 8 horas.
+- Líneas 26 a 30: la política “AdminOnly” exige el rol Administrador.
+- Líneas 32 a 39: sesión para la orden, cookie “CafeCore.Carrito”, HttpOnly y 6 horas de inactividad.
+- Líneas 40 a 42: se registran CarritoService y ComprobantePdfService con AddScoped.
+- Líneas 51 a 54: AddRazorPages y AuthorizeFolder(“/Admin”, “AdminOnly”): toda la carpeta administrativa queda protegida.
+- Líneas 56 a 84: se registra EF Core. La línea 60 permite usar InMemory en pruebas; las líneas 69 a 74 toman la cadena SQLite y activan ForeignKeys; las líneas 76 a 80 convierten la ruta relativa en absoluta; la línea 82 usa UseSqlite.
+- Líneas 93 a 101: el orden del pipeline es clave: excepciones, estáticos, sesión, routing, autenticación, TokenAccesoMiddleware y autorización. Primero se identifica al usuario y después se decide si pasa.
+- Línea 103: MapRazorPages; línea 106: /productos redirige a /Index.
 
-Bajo a DetallesPedido, líneas 223 a 239. La línea 230 limita “ComentarioItem” a 120 caracteres y la línea 232 exige “Cantidad > 0”. En Productos, línea 28, “PrecioCop” tiene CHECK mayor o igual a 500. La base rechaza datos inválidos aunque lleguen por fuera del formulario.
+[1:15–2:15] BLOQUE 2: LOGIN Y TOKEN
+Abro Pages/Account/Login.cshtml.cs.
+- Líneas 42 a 49: si ya hay sesión, el administrador va a /Admin/Index y el cliente a /Index.
+- Líneas 62 a 73: se limita por IP y usuario; tras cinco fallos se bloquea dos minutos.
+- Líneas 75 a 81: se busca la cuenta activa por correo o usuario y se verifica la contraseña con PBKDF2.
+- Líneas 100 a 104: se elige credencial de administrador o de cliente.
+- Líneas 106 a 124: si no hay token activo, se crea con prefijo “adm_shield_” o “cli_tienda_”, permisos y clave de firma solo para admin.
+- Líneas 126 a 135: se construyen los claims: id, correo, nombre, token, tipo de credencial y rol.
+- Líneas 137 a 149: se firma la cookie de sesión y se guarda el token en “CafeCore.Token”.
+- Líneas 151 a 156: el administrador va a /Admin/Index; el cliente, a /Index.
 
-[1:35–2:40] BLOQUE 2: MIGRACIONES Y ENTITY FRAMEWORK
-Abro database/migrate.sh, líneas 13 a 28. Con el parámetro “--fresh” borra cafeteria.sqlite y vuelve a ejecutar, en orden, las diez migraciones y los siete seeders. Por eso puedo reconstruir los 22 productos, los usuarios, los repartidores y las tres órdenes de ejemplo con un solo comando.
+Ahora abro Services/TokenAccesoMiddleware.cs.
+- Líneas 24 a 40: busca el token en TokensAcceso y valida token activo, usuario activo y fecha de expiración.
+- Líneas 40 a 58: comprueba que la credencial sea coherente y construye la identidad con sus claims.
+- Líneas 60 a 69: si el token vino por “?token=”, lo guarda en cookie HttpOnly.
+- Líneas 73 a 83: si la ruta empieza por /api/admin y no hay identidad, responde 401.
+- Líneas 85 a 94: si hay identidad pero no es administrador o no es ADMIN_PRIVILEGIADO, responde 403.
+- Líneas 100 a 110: el administrador exige ADMIN_PRIVILEGIADO y ClaveFirma; el cliente exige CLIENTE_TIENDA y sin firma.
+- Líneas 112 a 140: acepta Authorization: Bearer, X-Auth-Token, ?token= o la cookie “CafeCore.Token”.
 
-Ahora abro Data/CafeDbContext.cs, líneas 207 a 261.
-- Línea 209: “entity.ToTable("Pedidos")”. El modelo Pedido apunta a esa tabla.
-- Línea 212: NumeroLlegada es obligatorio.
-- Línea 218: MetodoPago se convierte a texto, para que en la base se lea “Efectivo” o “Tarjeta”, no un número.
-- Líneas 230 a 237: como SQLite no tiene decimal nativo, los subtotales, el impuesto y el total se convierten a double solo cuando el proveedor es SQLite.
-- Líneas 244 y 245: se declaran los mismos índices únicos de código y número de llegada.
-- Líneas 252 a 260: las relaciones con Usuario y Repartidor; si se borra uno, la orden no desaparece: el campo queda en nulo.
+[2:15–3:05] BLOQUE 3: LAS APIS
+Sigo en Program.cs.
+- Líneas 109 a 131: /api/catalogo consulta productos disponibles, incluye la categoría, ordena por destacados y nombre y devuelve precio y precio formateado.
+- Líneas 134 a 179: /api/pedidos/{codigo} normaliza el código, incluye detalles y repartidor, responde 404 si no existe y devuelve estado, pago, totales y detalles.
+- Líneas 185 a 211: /api/admin/ordenes-pendientes devuelve solo las Pendientes, con items y total.
+- Líneas 213 a 228: /api/admin/gastos-mensuales ordena por año y mes y suma los montos.
+- Líneas 230 a 238: /api/admin/stock-cafe devuelve el stock de marcas.
+Todas usan AsNoTracking y proyecciones: no se expone la entidad completa ni campos internos innecesarios.
 
-[2:40–3:40] BLOQUE 3: EL DASHBOARD QUE LEE LA BASE
-Abro Pages/Admin/Index.cshtml, líneas 4 y 5: el título es “Dashboard Operativo” y el texto dice “Panel exclusivo de Administrador · Sin tienda pública”. Las líneas 15 a 51 muestran las tarjetas de órdenes pendientes, ventas contra gastos y stock de café. Las líneas 54 a 95 tienen los accesos a Órdenes, Stock, Gastos e Items de la carta.
+[3:05–3:55] BLOQUE 4: EL PDF
+Abro Services/ComprobantePdfService.cs.
+- Líneas 16 a 28: GuardarComprobanteGeneradoAsync genera los bytes, crea /wwwroot/comprobantes/generados, sanea el código, escribe el archivo y devuelve la ruta pública.
+- Líneas 30 a 33: GenerarPdfBytes arma el documento en un StringBuilder.
+- Líneas 36 a 60: fondo, doble marco, cabecera, logo vectorial y tarjeta con el número de orden.
+- Líneas 62 a 86: datos de entrega, cliente y repartidor.
+- Líneas 88 a 106: petición especial, envuelta en máximo dos líneas.
+- Líneas 108 a 135: tabla de productos, máximo 10 items, con filas alternas.
+- Líneas 137 a 148: método de pago y total.
+- Líneas 150 a 180: bloque verde si el pago está confirmado o bloque rojo si es contra-entrega.
+- Líneas 182 a 187: pie de página.
+- Líneas 362 a 409: se ensamblan los objetos PDF, la tabla xref y el trailer. No usa una librería pesada: el PDF se construye a mano y se puede verificar porque empieza con “%PDF-”.
 
-Ese visual no inventa datos. En Pages/Admin/Index.cshtml.cs, líneas 32 a 37, se cargan los pedidos con sus detalles y su repartidor, ordenados por NumeroLlegada. Las líneas 39 a 43 cuentan pendientes, próximos a entrega, órdenes a entregar, enviadas y ventas acumuladas. Las líneas 45 a 57 toman las últimas ocho órdenes, cuentan los deliveries disponibles, suman kilos de café, gastos del mes y productos de la carta.
+[3:55–4:40] DEMOSTRACIÓN
+Con la aplicación corriendo:
+1. “curl $BASE/api/catalogo” y muestro el JSON del catálogo.
+2. “curl -i $BASE/api/admin/ordenes-pendientes” sin token: debe dar 401.
+3. Repito con “Authorization: Bearer cli_tienda_camila_demo_2026”: debe dar 403.
+4. Repito con “Authorization: Bearer adm_shield_cafecore_master_2026”: debe dar 200 y la orden pendiente.
+5. “curl $BASE/api/pedidos/CF-20261204-1001” y muestro el detalle por código.
+6. Abro /comprobantes/generados/comprobante-CF-20261204-7997.pdf y muestro el PDF que generó el servicio.
 
-[3:40–4:20] DEMOSTRACIÓN
-En la terminal ejecuto “sqlite3 -column -header database/cafeteria.sqlite”. Consulto “select count(*) from Productos”, y salen 22. Consulto “select Id, NumeroLlegada, Codigo, Estado, EstadoPago from Pedidos”, y aparecen las órdenes 1, 2 y 3 con sus turnos y su estado de pago. Luego abro la aplicación, entro con admindelcofe@gmail.com y la clave 3103042504@g, y muestro que el dashboard coincide con esas filas: la tarjeta de órdenes pendientes suma 2 (la pendiente y la aceptada) y la de próximos a entrega muestra 1 (la confirmada).
+[4:40–5:00] PREGUNTAS TRAMPA Y CIERRE
+1. “¿Por qué el middleware va antes de autorización?”
+   Porque primero debe construir la identidad desde el token; autorización solo decide con esa identidad ya creada.
+2. “¿El token reemplaza la cookie?”
+   No. La cookie autentica las páginas Razor; el token protege la API administrativa. Son canales distintos.
+3. “¿Por qué no usan una librería para el PDF?”
+   Porque el documento es acotado, el formato se controla por completo y se evita una dependencia pesada.
+4. “¿Qué pasa si el token vence?”
+   Se responde 401; al iniciar sesión se crea o reutiliza un token activo.
 
-[4:20–5:00] PREGUNTAS TRAMPA
-1. “¿Por qué no usan el Id como número de llegada?”
-   Porque el Id es la identidad interna de la base y puede tener huecos; NumeroLlegada es el turno operativo que ve el administrador. El índice único de la línea 216 impide repetirlo.
-2. “¿Qué pasa si borran la base de datos?”
-   Se regenera con “./database/migrate.sh --fresh”. Las migraciones y los seeders están en database/, así que no se pierde la estructura ni los datos iniciales.
-3. “¿Y si dos compradores confirman exactamente al mismo tiempo?”
-   El servidor calcula el número como máximo más uno, en Pages/Orden/Index.cshtml.cs, línea 268. SQLite serializa las escrituras y el índice único rechaza una colisión; en producción agregaría una transacción con reintento.
-4. “¿Por qué MetodoPago se guarda como texto?”
-   Para que en DBeaver se lea “Efectivo” o “Tarjeta”. El mapeo está en CafeDbContext, línea 218, y la base lo valida en la línea 187 del esquema.
-
-[5:00] CIERRE
-La base impone las reglas, las migraciones la reconstruyen y el dashboard muestra esa información sin inventar nada. Gracias.
+Cierro: el backend compone la aplicación, separa roles, expone APIs con permisos y genera un comprobante verificable. Gracias.
