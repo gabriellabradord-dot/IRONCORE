@@ -1,38 +1,85 @@
 GUION — MIGUEL
-Parte: código de seguridad + frontend administrativo
-Total del equipo: 5:00. Mi bloque: 3:20–5:00.
+Tema: código de seguridad + frontend administrativo
+Duración: 5:00
 
 PREPARACIÓN
-Abrir: Program.cs, Services/TokenAccesoMiddleware.cs, Pages/Account/Login.cshtml.cs, Pages/Admin/Pedidos/Index.cshtml y /Admin/Pedidos.
+Proyecto: /home/gabriel/Proyectos/IRONCORE/cafe_c
+Abrir: Program.cs, Services/TokenAccesoMiddleware.cs, Pages/Account/Login.cshtml.cs, Pages/Admin/Pedidos/Index.cshtml.cs, Pages/Admin/Pedidos/Index.cshtml y Services/ComprobantePdfService.cs.
+Tener la aplicación corriendo con “dotnet run”.
 
-[3:20–3:30] PRESENTACIÓN
+[0:00–0:15] PRESENTACIÓN
 Soy Miguel. Con Paulina nos encargamos del código; yo explico la seguridad y el frontend del administrador.
 
-[3:30–4:15] CÓDIGO: ROLES Y TOKENS
+[0:15–1:15] BLOQUE 1: AUTENTICACIÓN Y PERMISOS
 Abro Program.cs.
+- Líneas 14 a 24: autenticación por cookie “CafeCore.Auth”, HttpOnly, ocho horas.
 - Líneas 26 a 30: la política “AdminOnly” exige el rol Administrador.
 - Líneas 51 a 54: toda la carpeta /Admin queda protegida con esa política.
+- Líneas 96 a 101: el orden es sesión, autenticación, token y autorización: primero se identifica al usuario y después se decide si pasa.
 
-Abro Services/TokenAccesoMiddleware.cs, líneas 71 a 91.
-- Líneas 71 a 81: sin identidad, /api/admin responde 401.
-- Líneas 83 a 91: con identidad pero sin rol administrador, responde 403.
+Abro Services/TokenAccesoMiddleware.cs.
+- Líneas 24 a 40: busca el token en TokensAcceso y valida que el token y el usuario estén activos y que no haya vencido.
+- Líneas 45 a 55: construye la identidad con id, nombre, token y rol.
+- Líneas 71 a 81: si la ruta empieza por /api/admin y no hay identidad, responde 401.
+- Líneas 83 a 91: si hay identidad pero no es administrador, responde 403.
 
-Abro Pages/Account/Login.cshtml.cs, líneas 122 a 124: el administrador va a /Admin/Index y el cliente a /Index. Nunca se mezclan.
+El token se acepta por “Authorization: Bearer”, “X-Auth-Token”, “?token=” o la cookie “CafeCore.Token”.
 
-[4:15–4:45] FRONTEND: LOGIN Y PEDIDOS
-Abro /Account/Login e ingreso con admin / 12345. Cae directo en /Admin/Index, sin pasar por la tienda.
+[1:15–2:15] BLOQUE 2: LOGIN Y SEPARACIÓN DE ROLES
+Abro Pages/Account/Login.cshtml.cs.
+- Líneas 41 a 49: si ya hay sesión, el administrador va a /Admin/Index y el cliente a /Index.
+- Líneas 60 a 67: se busca la cuenta activa por usuario y contraseña.
+- Líneas 76 a 90: si no hay token activo, se crea uno y se guarda en la base.
+- Líneas 94 a 101: se crean los claims: id, usuario, nombre, token y rol.
+- Líneas 106 a 117: se firma la cookie y se guarda el token en “CafeCore.Token”.
+- Líneas 122 a 124: el administrador va a /Admin/Index; el cliente, a /Index.
 
-Abro /Admin/Pedidos.
-- Línea 83: “ID #@orden.Id · Llegada #@orden.NumeroLlegada”.
-- Línea 166: lo mismo en “Próximos a entrega”.
-- Línea 254: lo mismo en “Órdenes a entregar”.
+Por eso el administrador nunca ve la tienda. Y si intenta abrir una página de comprador, como Panaderia/Index.cshtml.cs, líneas 32 a 35, se le redirige al panel.
 
-El comprador nunca ve eso: Pages/Orden/Confirmacion.cshtml, líneas 17 a 27, solo muestra el código.
+[2:15–3:25] BLOQUE 3: EL DESPACHO EN TRES ETAPAS
+Abro Pages/Admin/Pedidos/Index.cshtml.cs.
 
-[4:45–5:00] PREGUNTAS TRAMPA Y CIERRE
-1. “¿El token reemplaza la cookie?”
+Etapa 1, líneas 79 a 103:
+- Línea 85: solo acepta órdenes Pendientes.
+- Líneas 91 y 92: guarda pago confirmado y ajusta EstadoPago a “pago” o “pago-contra-entrega”.
+- Líneas 93 a 95: recorta la petición especial a 120 caracteres.
+- Líneas 96 y 97: pasa a Confirmada y registra la fecha.
+
+Etapa 2, líneas 109 a 138:
+- Línea 121: busca un repartidor disponible.
+- Línea 128: lo asigna al pedido.
+- Línea 129: genera el PDF.
+- Línea 130: guarda la ruta del comprobante.
+
+Etapa 3, líneas 164 a 214:
+- Líneas 176 a 180: exige un archivo.
+- Líneas 182 a 187: exige extensión .pdf.
+- Líneas 193 a 197: valida que empiece por “%PDF-”; no sirve renombrar un archivo.
+- Líneas 199 a 206: guarda el anexo en /comprobantes/anexados.
+- Líneas 207 y 208: marca Enviado y guarda la fecha.
+
+La cancelación está en las líneas 219 a 251; las líneas 240 a 247 devuelven las cantidades al stock antes de marcar Cancelada. El PDF se genera en Services/ComprobantePdfService.cs, líneas 20 a 32, y el encabezado con código y entrega se dibuja en las líneas 34 a 58, sin librerías externas pesadas.
+
+[3:25–4:20] BLOQUE 4: FRONTEND ADMINISTRATIVO Y DEMOSTRACIÓN
+Abro Pages/Admin/Pedidos/Index.cshtml.
+- Línea 81: “ID #@orden.Id · Llegada #@orden.NumeroLlegada” en pendientes.
+- Líneas 98 a 121: formulario para confirmar, marcar pago y editar la petición.
+- Línea 162: el mismo “ID # · Llegada #” en “Próximos a entrega”.
+- Líneas 192 a 204: selector de delivery y botón para asignarlo.
+- Línea 248: el mismo “ID # · Llegada #” en “Órdenes a entregar”.
+- Líneas 260 a 271: descargar el PDF y anexarlo para enviar.
+
+En la demo entro con admin / 12345 y caigo directo en /Admin/Index. Abro Órdenes, muestro “ID #1 · Llegada #1”, confirmo la orden, le asigno un delivery, descargo el PDF, lo anexo y envío el pedido. Para los tokens, llamo a /api/admin/ordenes-pendientes sin token y muestro el 401; con “tok_cliente_camila_2026”, el 403; y con “tok_admin_cafecore_2026”, el 200.
+
+[4:20–5:00] PREGUNTAS TRAMPA
+1. “¿El token reemplaza la cookie de sesión?”
    No. La cookie autentica las páginas Razor; el token habilita la API administrativa. Ambos construyen identidad, pero para canales distintos.
-2. “¿Cómo evitan que el admin vea la tienda?”
-   El login lo manda al panel y las páginas de comprador revisan el rol; Panaderia/Index.cshtml.cs, líneas 32 a 35, lo redirigen.
+2. “¿Cómo evitan que el administrador vea la tienda?”
+   El login lo manda a /Admin/Index y las páginas de comprador revisan el rol; Panaderia/Index.cshtml.cs, líneas 32 a 35, lo redirigen.
+3. “¿Qué pasa si anexan un archivo que no es PDF?”
+   Se rechaza por extensión y por contenido: las líneas 182 a 197 verifican el nombre y que los primeros bytes sean “%PDF-”.
+4. “¿Qué pasa con el stock si se cancela una orden?”
+   Se devuelve al inventario: las líneas 240 a 247 suman otra vez la cantidad de cada detalle antes de marcar Cancelada.
 
-Cerramos: Gabriel mostró la base, Paulina el flujo de compra y yo la seguridad y el panel. Gracias.
+[5:00] CIERRE
+El login separa los roles, el token protege la API y el panel despacha en tres etapas con un PDF verificable. Gracias.

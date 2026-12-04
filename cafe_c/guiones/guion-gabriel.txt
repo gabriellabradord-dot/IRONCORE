@@ -1,35 +1,52 @@
 GUION — GABRIEL
-Parte: base de datos + visual del dashboard
-Total del equipo: 5:00. Mi bloque: 0:00–1:40.
+Tema: base de datos + visual del dashboard
+Duración: 5:00
 
 PREPARACIÓN
+Proyecto: /home/gabriel/Proyectos/IRONCORE/cafe_c
 Abrir: database/schema.sql, database/migrate.sh, Data/CafeDbContext.cs, Pages/Admin/Index.cshtml.cs y /Admin/Index.
+Tener una terminal en la carpeta del proyecto y la aplicación corriendo con “dotnet run”.
 
-[0:00–0:15] PRESENTACIÓN
-Soy Gabriel. Me encargo de la base de datos y de mostrar cómo alimenta el dashboard.
+[0:00–0:20] PRESENTACIÓN
+Buenos días. Soy Gabriel y me encargo de la base de datos. Voy a mostrar cómo están definidas las tablas, cómo se reconstruye la base y cómo esos datos alimentan el dashboard del administrador. También mostraré el visual de ese panel, porque el frontend lo cubrimos entre los tres.
 
-[0:15–0:55] ESQUEMA
-Abro database/schema.sql, tabla Pedidos, líneas 108 a 144.
-- Línea 110: NumeroLlegada es el turno de llegada, distinto del Id interno.
-- Línea 119: EstadoPago solo admite “pago” o “pago-contra-entrega”.
-- Líneas 123 a 127: subtotales, impuesto y total, con CHECK para que no sean negativos.
-- Líneas 140 y 141: índices únicos de Codigo y NumeroLlegada; no puede haber dos órdenes con el mismo turno.
+[0:20–1:35] BLOQUE 1: EL ESQUEMA
+Abro database/schema.sql y voy a la tabla Pedidos, líneas 108 a 144.
+- Línea 110: “NumeroLlegada INTEGER NOT NULL”. Es el turno de llegada a la cafetería, distinto del Id interno.
+- Línea 119: “EstadoPago ... CHECK (EstadoPago IN ('pago', 'pago-contra-entrega'))”. La base solo acepta pago con tarjeta o pago contra-entrega.
+- Líneas 123 a 127: los tres subtotales por sección, el impuesto y el total. Todos tienen CHECK para que no sean negativos.
+- Líneas 140 y 141: “IX_Pedidos_Codigo_Unico” e “IX_Pedidos_NumeroLlegada_Unico”. No puede haber dos órdenes con el mismo código ni con el mismo turno.
 
-En DetallesPedido, líneas 146 a 164, la línea 153 limita el comentario a 120 caracteres y la línea 155 exige cantidad mayor que cero. La base rechaza datos inválidos aunque lleguen por fuera del formulario.
+Bajo a DetallesPedido, líneas 146 a 164. La línea 153 limita “ComentarioItem” a 120 caracteres y la línea 155 exige “Cantidad > 0”. En Productos, línea 28, “PrecioCop” tiene CHECK mayor o igual a 500. La base rechaza datos inválidos aunque lleguen por fuera del formulario.
 
-[0:55–1:15] MIGRACIONES Y MAPEO
-database/migrate.sh, líneas 13 a 28: con “--fresh” borra la base y ejecuta migraciones y seeders. Así se reconstruyen los 22 productos y las órdenes de ejemplo.
+[1:35–2:40] BLOQUE 2: MIGRACIONES Y ENTITY FRAMEWORK
+Abro database/migrate.sh, líneas 13 a 28. Con el parámetro “--fresh” borra cafeteria.sqlite y vuelve a ejecutar, en orden, las ocho migraciones y los siete seeders. Por eso puedo reconstruir los 22 productos, los usuarios, los repartidores y las tres órdenes de ejemplo con un solo comando.
 
-En Data/CafeDbContext.cs, líneas 155, 163 y 188 a 189: Pedido se mapea a la tabla, MetodoPago se guarda como texto y se declaran los índices únicos.
+Ahora abro Data/CafeDbContext.cs, líneas 153 a 200.
+- Línea 155: “entity.ToTable("Pedidos")”. El modelo Pedido apunta a esa tabla.
+- Línea 157: NumeroLlegada es obligatorio.
+- Línea 163: MetodoPago se convierte a texto, para que en la base se lea “Efectivo” o “Tarjeta”, no un número.
+- Líneas 175 a 182: como SQLite no tiene decimal nativo, los subtotales, el impuesto y el total se convierten a double solo cuando el proveedor es SQLite.
+- Líneas 188 y 189: se declaran los mismos índices únicos de código y número de llegada.
+- Líneas 191 a 199: las relaciones con Usuario y Repartidor; si se borra uno, la orden no desaparece: el campo queda en nulo.
 
-[1:15–1:32] VISUAL: DASHBOARD
-Abro /Admin/Index. Las tarjetas de pendientes, ventas, gastos y stock salen de las consultas de Pages/Admin/Index.cshtml.cs, líneas 32 a 43; el visual lee la base.
+[2:40–3:40] BLOQUE 3: EL DASHBOARD QUE LEE LA BASE
+Abro Pages/Admin/Index.cshtml, líneas 4 y 5: el título es “Dashboard Operativo” y el texto dice “Panel exclusivo de Administrador · Sin tienda pública”. Las líneas 15 a 50 muestran las tarjetas de órdenes pendientes, ventas contra gastos y stock de café. Las líneas 54 a 90 tienen los accesos a Stock, Gastos, Items de la carta y Órdenes.
 
-[1:32–1:40] PREGUNTAS TRAMPA
+Ese visual no inventa datos. En Pages/Admin/Index.cshtml.cs, líneas 30 a 37, se cargan los pedidos con sus detalles y su repartidor, ordenados por NumeroLlegada. Las líneas 39 a 43 cuentan pendientes, próximos a entrega, órdenes a entregar, enviadas y ventas acumuladas. Las líneas 45 a 57 toman las últimas ocho órdenes, cuentan los deliveries disponibles, suman kilos de café, gastos del mes y productos de la carta.
+
+[3:40–4:20] DEMOSTRACIÓN
+En la terminal ejecuto “sqlite3 -column -header database/cafeteria.sqlite”. Consulto “select count(*) from Productos”, y salen 22. Consulto “select Id, NumeroLlegada, Codigo, Estado, EstadoPago from Pedidos”, y aparecen las órdenes 1, 2 y 3 con sus turnos y su estado de pago. Luego abro la aplicación, entro con admin / 12345 y muestro que las tarjetas del dashboard coinciden con esas filas: una pendiente, una enviada y una confirmada.
+
+[4:20–5:00] PREGUNTAS TRAMPA
 1. “¿Por qué no usan el Id como número de llegada?”
-   El Id es interno; NumeroLlegada es el turno operativo, y el índice único impide duplicados.
-2. “¿Qué pasa si borran la base?”
-   Se regenera con “./database/migrate.sh --fresh”.
+   Porque el Id es la identidad interna de la base y puede tener huecos; NumeroLlegada es el turno operativo que ve el administrador. El índice único de la línea 141 impide repetirlo.
+2. “¿Qué pasa si borran la base de datos?”
+   Se regenera con “./database/migrate.sh --fresh”. Las migraciones y los seeders están en database/, así que no se pierde la estructura ni los datos iniciales.
+3. “¿Y si dos compradores confirman exactamente al mismo tiempo?”
+   El servidor calcula el número como máximo más uno, en Pages/Orden/Index.cshtml.cs, línea 204. SQLite serializa las escrituras y el índice único rechaza una colisión; en producción agregaría una transacción con reintento.
+4. “¿Por qué MetodoPago se guarda como texto?”
+   Para que en DBeaver se lea “Efectivo” o “Tarjeta”. El mapeo está en CafeDbContext, línea 163, y la base lo valida en la línea 118 del esquema.
 
-[1:40] CIERRE Y PASO A PAULINA
-Paulina continúa con el código de compra y el frontend del comprador.
+[5:00] CIERRE
+La base impone las reglas, las migraciones la reconstruyen y el dashboard muestra esa información sin inventar nada. Gracias.

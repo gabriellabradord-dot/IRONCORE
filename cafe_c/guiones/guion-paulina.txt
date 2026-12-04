@@ -1,38 +1,68 @@
 GUION — PAULINA
-Parte: código del flujo de compra + frontend del comprador
-Total del equipo: 5:00. Mi bloque: 1:40–3:20.
+Tema: código del flujo de compra + frontend del comprador
+Duración: 5:00
 
 PREPARACIÓN
-Abrir: Services/CarritoService.cs, Pages/Orden/Index.cshtml.cs, Pages/Panaderia/Index.cshtml y Pages/Orden/Index.cshtml.
+Proyecto: /home/gabriel/Proyectos/IRONCORE/cafe_c
+Abrir: Services/CarritoService.cs, Services/OpcionesSeccion.cs, Pages/Panaderia/Index.cshtml.cs, Pages/Panaderia/Index.cshtml, Pages/Bebidas/Index.cshtml, Pages/CafeGrano/Index.cshtml, Pages/Orden/Index.cshtml y Pages/Orden/Confirmacion.cshtml.
+Tener la aplicación corriendo con “dotnet run”.
 
-[1:40–1:50] PRESENTACIÓN
+[0:00–0:15] PRESENTACIÓN
 Soy Paulina. Con Miguel nos encargamos del código; yo explico el flujo de compra y el frontend del comprador.
 
-[1:50–2:35] CÓDIGO: ORDEN, PRECIOS Y PAGO
-Abro Services/CarritoService.cs, líneas 31 a 32 y 98 a 103.
-- Línea 31: La Orden vive en la sesión.
-- Línea 32: el impuesto es 8 %.
-- Líneas 98 a 101: el comentario se recorta a 120 caracteres.
-- Línea 103: el precio final es el precio del producto más el recargo, mínimo 500 COP. El navegador no envía el precio; lo calcula el servidor.
+[0:15–1:20] BLOQUE 1: ORDEN, IMPUESTO Y PRECIOS
+Abro Services/CarritoService.cs.
+- Líneas 31 y 32: la orden vive en la sesión con la clave “CafeCore.Orden.Items” y el impuesto es 8 %.
+- Líneas 71 a 75: el impuesto se calcula en el servidor como total por 0.08, redondeado; el total con impuesto suma ambos.
+- Líneas 80 a 103: al agregar se valida el stock, el comentario se recorta a 120 (98 a 101) y el precio final se calcula en la línea 103 como “PrecioCop + recargoUnitarioCop”, con mínimo de 500 COP.
+- Líneas 107 a 117 y 176 y 177: se compara lo pedido con el stock y nunca se supera la cantidad disponible.
 
-Abro Pages/Orden/Index.cshtml.cs.
-- Línea 204: el NumeroLlegada es el máximo actual más uno.
-- Líneas 231 a 233: tarjeta deja EstadoPago “pago” y pago confirmado; efectivo deja “pago-contra-entrega”.
+El recargo no viene del formulario. En OpcionesSeccion.cs, las líneas 17 a 22 definen tamaños; 24 a 30, leches; 32 a 36, molienda; 39 a 51, bolsas de 250 g, 500 g y 1 kg; y 100 a 105, el precio del grano. El navegador solo envía la opción, nunca el precio.
 
-[2:35–3:10] FRONTEND: TIENDA Y ORDEN
-Abro Pages/Panaderia/Index.cshtml.
-- Líneas 146 a 161: “Caliente” y “Ambiente” aparecen solo si el producto es pan.
-- Líneas 189 a 197: los botones “Añadir a la orden” y “Comprar ya”.
+[1:20–2:15] BLOQUE 2: EL CÓDIGO DE CADA SECCIÓN
+Abro Pages/Panaderia/Index.cshtml.cs.
+- Líneas 32 a 35: si entra un administrador, se le redirige al panel; el comprador sí ve la tienda.
+- Líneas 45 a 51: se toman los especiales del carrusel, máximo cinco.
+- Líneas 68 a 94: se busca el producto, se configura con temperatura y sabor y se agrega; las líneas 92 a 94 deciden si va a /Orden o vuelve a la sección.
 
+En Bebidas, líneas 65 a 88, se reciben tamaño, leche, azúcar y vainilla, y el recargo se pide a OpcionesSeccion; en Café-Grano, líneas 61 a 83, se reciben bolsa y molienda, y el precio se calcula en el servidor.
+
+[2:15–3:30] BLOQUE 3: EL FRONTEND DEL COMPRADOR
+Abro Pages/Shared/_Layout.cshtml.
+- Líneas 5 a 9: se cuentan las unidades por sección.
+- Líneas 43 a 48: botón hamburguesa “CARTA”.
+- Líneas 74 a 110: tres tarjetas, una por sección, con ícono y enlace.
+- Líneas 113 a 126: “Tu Orden en Curso”, con subtotal y contadores.
+- Líneas 161 a 168: botón “La Orden” con badge de unidades.
+
+En panadería, “Caliente / Ambiente” aparece solo si el producto es pan (92 a 95). El modal (125 a 197) tiene temperaturas solo para panes en 146 a 161, sabor, cantidad y comentario de 120 en 163 a 187, y los dos botones en 189 a 197.
+
+En bebidas, el modal (126 a 192) tiene tamaños con ícono en 128 a 142, leche y cantidad en 144 a 162, azúcar y vainilla en 164 a 176, comentario en 178 a 182 y botones en 184 a 192. En café-grano, el modal (107 a 179) tiene bolsas en 126 a 143, molienda y cantidad en 145 a 163, comentario en 165 a 169 y botones en 171 a 179.
+
+[3:30–4:20] BLOQUE 4: ORDEN, PAGO, CONFIRMACIÓN Y DEMO
 Abro Pages/Orden/Index.cshtml.
-- Líneas 51 a 67: agrupa panadería, bebidas y café-grano, con subtotal por sección.
-- Líneas 120 a 135: muestra el impuesto del 8 % y el total.
+- Líneas 51 a 67: la orden se agrupa en las tres secciones, con subtotal por sección.
+- Líneas 125 a 134: el resumen muestra los subtotales, el impuesto del 8 % y el total.
+- Líneas 142 a 177: los datos de entrega y la petición especial de máximo 120 caracteres.
+- Líneas 181 a 199: Efectivo, “Pago contra-entrega”, y Tarjeta, “Datos ficticios de demostración”.
+- Líneas 201 a 225: el formulario de tarjeta; la línea 204 tiene “Generar ejemplo”.
+- Líneas 227 a 229: el botón para confirmar la orden por el total.
 
-[3:10–3:20] PREGUNTAS TRAMPA
-1. “¿El comprador puede cambiar el precio?”
-   No. El formulario envía producto y opciones; el recargo se calcula en CarritoService, línea 103.
-2. “¿‘Comprar ya’ y ‘Añadir’ hacen lo mismo?”
-   Ambos agregan. “Comprar ya” redirige a /Orden; el otro vuelve a la sección, en Panaderia/Index.cshtml.cs líneas 92 a 94.
+El cambio de efectivo a tarjeta está en wwwroot/js/site.js, líneas 146 a 180: la línea 154 muestra u oculta el formulario y las líneas 167 a 170 llenan los datos de ejemplo.
 
-[3:20] CIERRE Y PASO A MIGUEL
-Miguel continúa con seguridad y frontend administrativo.
+En Pages/Orden/Index.cshtml.cs, las líneas 131 a 143 validan la tarjeta; la línea 204 calcula el NumeroLlegada como máximo más uno; y las líneas 231 a 233 dejan “pago” para tarjeta o “pago-contra-entrega” para efectivo.
+
+En la demo agrego pandebono ambiente, bebida mediana con soya, azúcar y vainilla, y café de 500 g. Muestro subtotales e impuesto, elijo Tarjeta, “Generar ejemplo” y confirmo. La confirmación (20 a 27) solo muestra código, pago y entrega; Confirmacion.cshtml.cs (19 a 29) busca por código, no por Id.
+
+[4:20–5:00] PREGUNTAS TRAMPA
+1. “¿El comprador puede cambiar el precio desde el navegador?”
+   No. El formulario envía producto y opciones; el precio final se calcula en CarritoService, línea 103.
+2. “¿‘Comprar ya’ y ‘Añadir a la orden’ hacen lo mismo?”
+   Ambos agregan. “Comprar ya” manda comprarAhora=true y va a /Orden; el otro vuelve a la sección, en Panaderia/Index.cshtml.cs, líneas 92 a 94.
+3. “¿El formulario de tarjeta cobra de verdad?”
+   No. Es ficticio: no guarda los datos y solo deja EstadoPago “pago”, en Orden/Index.cshtml.cs, líneas 231 a 233.
+4. “¿Dónde podría ver el comprador el Id o el NumeroLlegada?”
+   En ninguna parte. La confirmación solo muestra el código y la prueba automática lo verifica en IntegracionWebTests.cs, líneas 338 y 339.
+
+[5:00] CIERRE
+Tres secciones consistentes, formularios adaptados al producto y un total calculado en el servidor. Gracias.
