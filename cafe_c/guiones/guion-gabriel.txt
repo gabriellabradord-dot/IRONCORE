@@ -1,88 +1,86 @@
 GUION — GABRIEL
-Tema: backend: composición, autenticación, APIs y generación de PDF
+Tema: backend: composición, autenticación, APIs y PDF
 Duración: 5:00
-Reparto: Gabriel = backend; Paulina = base de datos y migraciones; Miguel = lógica de negocio y estructura Razor.
-Nota: los números de línea corresponden a esta copia del proyecto.
+Reparto: Gabriel = backend; Paulina = base de datos y migraciones; Miguel = negocio y Razor.
+Nota: las líneas corresponden a esta copia del proyecto.
 
 PREPARACIÓN
 Proyecto: /home/gabriel/Proyectos/IRONCORE/cafe_c
 Abrir: Program.cs, Pages/Account/Login.cshtml.cs, Services/TokenAccesoMiddleware.cs, Services/ComprobantePdfService.cs y database/seeders/003_usuarios_y_tokens_seeder.sql.
-Tener una terminal en la carpeta del proyecto con “dotnet run” y otra para “curl”. Anotar la URL que imprime dotnet run.
-Tokens de prueba: admin “adm_shield_cafecore_master_2026”; cliente “cli_tienda_camila_demo_2026”.
+Terminal 1: “dotnet run”. Terminal 2: “curl”. Anotar la URL que imprime dotnet run.
+Tokens: admin “adm_shield_cafecore_master_2026”; cliente “cli_tienda_camila_demo_2026”.
 
 [0:00–0:20] PRESENTACIÓN
-Soy Gabriel y me encargo del backend. Voy a mostrar cómo se arma la aplicación, cómo se autentica un usuario, cómo se exponen las APIs y cómo se genera el comprobante PDF. La base de datos la explica Paulina; la lógica del negocio y las páginas Razor, Miguel.
+Soy Gabriel y me encargo del backend. Voy a mostrar cómo se arma la aplicación, cómo se autentica, cómo se exponen las APIs y cómo se genera el PDF. La base la explica Paulina; la lógica del negocio y Razor, Miguel.
 
-[0:20–1:15] BLOQUE 1: PROGRAM.CS, EL PUNTO DONDE SE ARMA TODO
+[0:20–1:15] PROGRAM.CS
 Abro Program.cs.
-- Línea 12: se crea el builder de la aplicación.
-- Líneas 14 a 24: autenticación por cookie “CafeCore.Auth”; LoginPath y LogoutPath en /Account; HttpOnly; expiración deslizante de 8 horas.
-- Líneas 26 a 30: la política “AdminOnly” exige el rol Administrador.
-- Líneas 32 a 39: sesión para la orden, cookie “CafeCore.Carrito”, HttpOnly y 6 horas de inactividad.
-- Líneas 40 a 42: se registran CarritoService y ComprobantePdfService con AddScoped.
-- Líneas 51 a 54: AddRazorPages y AuthorizeFolder(“/Admin”, “AdminOnly”): toda la carpeta administrativa queda protegida.
-- Líneas 56 a 84: se registra EF Core. La línea 60 permite usar InMemory en pruebas; las líneas 69 a 74 toman la cadena SQLite y activan ForeignKeys; las líneas 76 a 80 convierten la ruta relativa en absoluta; la línea 82 usa UseSqlite.
-- Líneas 93 a 101: el orden del pipeline es clave: excepciones, estáticos, sesión, routing, autenticación, TokenAccesoMiddleware y autorización. Primero se identifica al usuario y después se decide si pasa.
-- Línea 103: MapRazorPages; línea 106: /productos redirige a /Index.
+- Línea 12: se crea el builder.
+- Líneas 14 a 24: cookie “CafeCore.Auth”, HttpOnly, expiración deslizante de 8 horas.
+- Líneas 26 a 30: política “AdminOnly”, que exige rol Administrador.
+- Líneas 32 a 39: sesión de la orden, cookie “CafeCore.Carrito”, 6 horas.
+- Líneas 40 a 42: se registran CarritoService y ComprobantePdfService.
+- Líneas 51 a 54: Razor Pages y AuthorizeFolder(“/Admin”, “AdminOnly”).
+- Líneas 56 a 84: EF Core. La línea 60 permite InMemory; las 69 a 74 toman SQLite y activan ForeignKeys; las 76 a 80 resuelven la ruta relativa; la 82 usa UseSqlite.
+- Líneas 93 a 101: el orden importa: excepciones, estáticos, sesión, routing, autenticación, TokenAccesoMiddleware y autorización. Primero se identifica al usuario; después se decide si pasa.
+- Línea 103: MapRazorPages. Línea 106: /productos redirige a /Index.
 
-[1:15–2:15] BLOQUE 2: LOGIN Y TOKEN
+[1:15–2:15] LOGIN Y TOKEN
 Abro Pages/Account/Login.cshtml.cs.
-- Líneas 42 a 49: si ya hay sesión, el administrador va a /Admin/Index y el cliente a /Index.
-- Líneas 62 a 73: se limita por IP y usuario; tras cinco fallos se bloquea dos minutos.
-- Líneas 75 a 81: se busca la cuenta activa por correo o usuario y se verifica la contraseña con PBKDF2.
-- Líneas 100 a 104: se elige credencial de administrador o de cliente.
-- Líneas 106 a 124: si no hay token activo, se crea con prefijo “adm_shield_” o “cli_tienda_”, permisos y clave de firma solo para admin.
-- Líneas 126 a 135: se construyen los claims: id, correo, nombre, token, tipo de credencial y rol.
-- Líneas 137 a 149: se firma la cookie de sesión y se guarda el token en “CafeCore.Token”.
-- Líneas 151 a 156: el administrador va a /Admin/Index; el cliente, a /Index.
+- Líneas 42 a 49: si ya hay sesión, el admin va a /Admin/Index y el cliente a /Index.
+- Líneas 64 a 73 y 83 a 92: se limita por IP y usuario; tras cinco fallos se bloquea dos minutos.
+- Líneas 75 a 81: busca la cuenta activa y verifica la contraseña con PBKDF2.
+- Líneas 100 a 124: elige credencial y, si no hay token activo, lo crea con prefijo “adm_shield_” o “cli_tienda_”.
+- Líneas 126 a 135: claims de id, correo, nombre, token, tipo de credencial y rol.
+- Líneas 137 a 149: firma la cookie de sesión y guarda el token en “CafeCore.Token”.
+- Líneas 151 a 156: redirige según el rol.
 
-Ahora abro Services/TokenAccesoMiddleware.cs.
-- Líneas 24 a 40: busca el token en TokensAcceso y valida token activo, usuario activo y fecha de expiración.
-- Líneas 40 a 58: comprueba que la credencial sea coherente y construye la identidad con sus claims.
+Abro Services/TokenAccesoMiddleware.cs.
+- Líneas 24 a 40: busca el token y valida token activo, usuario activo y expiración.
+- Líneas 40 a 58: comprueba coherencia y construye la identidad con claims.
 - Líneas 60 a 69: si el token vino por “?token=”, lo guarda en cookie HttpOnly.
-- Líneas 73 a 83: si la ruta empieza por /api/admin y no hay identidad, responde 401.
-- Líneas 85 a 94: si hay identidad pero no es administrador o no es ADMIN_PRIVILEGIADO, responde 403.
-- Líneas 100 a 110: el administrador exige ADMIN_PRIVILEGIADO y ClaveFirma; el cliente exige CLIENTE_TIENDA y sin firma.
-- Líneas 112 a 140: acepta Authorization: Bearer, X-Auth-Token, ?token= o la cookie “CafeCore.Token”.
+- Líneas 73 a 83: sin identidad en /api/admin, responde 401.
+- Líneas 85 a 94: con identidad pero sin rol admin o sin ADMIN_PRIVILEGIADO, responde 403.
+- Líneas 100 a 110: el admin exige ADMIN_PRIVILEGIADO y ClaveFirma; el cliente exige CLIENTE_TIENDA y sin firma.
+- Líneas 112 a 140: acepta Bearer, X-Auth-Token, ?token= o la cookie “CafeCore.Token”.
 
-[2:15–3:05] BLOQUE 3: LAS APIS
+[2:15–3:05] APIS
 Sigo en Program.cs.
-- Líneas 109 a 131: /api/catalogo consulta productos disponibles, incluye la categoría, ordena por destacados y nombre y devuelve precio y precio formateado.
+- Líneas 109 a 131: /api/catalogo consulta productos disponibles, incluye categoría, ordena por destacados y nombre y devuelve precio y precio formateado.
 - Líneas 134 a 179: /api/pedidos/{codigo} normaliza el código, incluye detalles y repartidor, responde 404 si no existe y devuelve estado, pago, totales y detalles.
-- Líneas 185 a 211: /api/admin/ordenes-pendientes devuelve solo las Pendientes, con items y total.
-- Líneas 213 a 228: /api/admin/gastos-mensuales ordena por año y mes y suma los montos.
+- Líneas 185 a 211: /api/admin/ordenes-pendientes devuelve solo las Pendientes.
+- Líneas 213 a 228: /api/admin/gastos-mensuales ordena por año y mes y suma montos.
 - Líneas 230 a 238: /api/admin/stock-cafe devuelve el stock de marcas.
-Todas usan AsNoTracking y proyecciones: no se expone la entidad completa ni campos internos innecesarios.
+Todas usan AsNoTracking y proyecciones: no exponen la entidad completa.
 
-[3:05–3:55] BLOQUE 4: EL PDF
+[3:05–3:55] EL PDF
 Abro Services/ComprobantePdfService.cs.
-- Líneas 16 a 28: GuardarComprobanteGeneradoAsync genera los bytes, crea /wwwroot/comprobantes/generados, sanea el código, escribe el archivo y devuelve la ruta pública.
-- Líneas 30 a 33: GenerarPdfBytes arma el documento en un StringBuilder.
-- Líneas 36 a 60: fondo, doble marco, cabecera, logo vectorial y tarjeta con el número de orden.
+- Líneas 16 a 28: genera los bytes, crea /wwwroot/comprobantes/generados, sanea el código, escribe el archivo y devuelve la ruta pública.
+- Líneas 30 a 60: fondo, doble marco, cabecera, logo y tarjeta con el número de orden.
 - Líneas 62 a 86: datos de entrega, cliente y repartidor.
-- Líneas 88 a 106: petición especial, envuelta en máximo dos líneas.
+- Líneas 88 a 106: petición especial, en máximo dos líneas.
 - Líneas 108 a 135: tabla de productos, máximo 10 items, con filas alternas.
 - Líneas 137 a 148: método de pago y total.
-- Líneas 150 a 180: bloque verde si el pago está confirmado o bloque rojo si es contra-entrega.
+- Líneas 150 a 180: bloque verde si el pago está confirmado; rojo si es contra-entrega.
 - Líneas 182 a 187: pie de página.
-- Líneas 362 a 409: se ensamblan los objetos PDF, la tabla xref y el trailer. No usa una librería pesada: el PDF se construye a mano y se puede verificar porque empieza con “%PDF-”.
+- Líneas 362 a 409: se ensamblan objetos PDF, tabla xref y trailer. No hay librería pesada: el archivo empieza con “%PDF-” y se puede verificar.
 
 [3:55–4:40] DEMOSTRACIÓN
 Con la aplicación corriendo:
-1. “curl $BASE/api/catalogo” y muestro el JSON del catálogo.
-2. “curl -i $BASE/api/admin/ordenes-pendientes” sin token: debe dar 401.
-3. Repito con “Authorization: Bearer cli_tienda_camila_demo_2026”: debe dar 403.
-4. Repito con “Authorization: Bearer adm_shield_cafecore_master_2026”: debe dar 200 y la orden pendiente.
+1. “curl $BASE/api/catalogo” y muestro el JSON.
+2. “curl -i $BASE/api/admin/ordenes-pendientes” sin token: 401.
+3. Con “Authorization: Bearer cli_tienda_camila_demo_2026”: 403.
+4. Con “Authorization: Bearer adm_shield_cafecore_master_2026”: 200 y la orden pendiente.
 5. “curl $BASE/api/pedidos/CF-20261204-1001” y muestro el detalle por código.
-6. Abro /comprobantes/generados/comprobante-CF-20261204-7997.pdf y muestro el PDF que generó el servicio.
+6. Abro /comprobantes/generados/comprobante-CF-20261204-7997.pdf y muestro el PDF generado.
 
-[4:40–5:00] PREGUNTAS TRAMPA Y CIERRE
+[4:40–5:00] PREGUNTAS Y CIERRE
 1. “¿Por qué el middleware va antes de autorización?”
-   Porque primero debe construir la identidad desde el token; autorización solo decide con esa identidad ya creada.
+   Porque primero construye la identidad desde el token; autorización solo decide con esa identidad.
 2. “¿El token reemplaza la cookie?”
-   No. La cookie autentica las páginas Razor; el token protege la API administrativa. Son canales distintos.
+   No. La cookie autentica las páginas Razor; el token protege la API administrativa.
 3. “¿Por qué no usan una librería para el PDF?”
-   Porque el documento es acotado, el formato se controla por completo y se evita una dependencia pesada.
+   Porque el documento es acotado, se controla el formato y se evita una dependencia pesada.
 4. “¿Qué pasa si el token vence?”
    Se responde 401; al iniciar sesión se crea o reutiliza un token activo.
 
