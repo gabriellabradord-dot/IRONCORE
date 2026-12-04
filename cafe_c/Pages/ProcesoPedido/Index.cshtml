@@ -78,9 +78,7 @@
                         "Enviada" => "fa-solid fa-truck-fast",
                         _ => "fa-solid fa-bell"
                     };
-                    var borde = !notif.Leida ? "var(--gold)" : "var(--border)";
-                    <div class="p-3 d-flex justify-content-between align-items-center flex-wrap gap-3"
-                         style="background:rgba(0,0,0,.3);border:1px solid @borde;border-left:4px solid var(--gold);">
+                    <div class="notif-card @(!notif.Leida ? "notif-card--unread" : "") d-flex justify-content-between align-items-center flex-wrap gap-3">
                         <div class="d-flex align-items-start gap-3">
                             <span class="stat-card__icon" style="width:42px;height:42px;font-size:1rem;">
                                 <i class="@icono"></i>
@@ -94,7 +92,7 @@
                                         <span class="badge-state badge-state--ok">Nueva</span>
                                     }
                                 </div>
-                                <p class="mb-0 mt-1" style="color:var(--muted);font-size:.9rem;">@notif.Mensaje</p>
+                                <p class="mb-0 mt-1 notif-card__msg">@notif.Mensaje</p>
                             </div>
                         </div>
                         <div class="text-end">
@@ -155,29 +153,29 @@ else
                     <!-- Línea de proceso de 4 etapas -->
                     <div class="row g-2 mb-4 text-center">
                         <div class="col-6 col-md-3">
-                            <div class="p-3 h-100" style="border:1px solid @(paso >= 1 ? "var(--gold)" : "var(--border)");background:@(paso >= 1 ? "rgba(212,160,23,.12)" : "rgba(0,0,0,.2)");">
-                                <i class="fa-solid fa-paper-plane mb-1" style="color:@(paso >= 1 ? "var(--gold-2)" : "var(--muted-2)");"></i>
+                            <div class="process-step @(paso >= 1 ? "process-step--active" : "")">
+                                <i class="fa-solid fa-paper-plane mb-1"></i>
                                 <div class="small fw-bold">1. Orden recibida</div>
                                 <small class="text-muted">En espera de aceptación</small>
                             </div>
                         </div>
                         <div class="col-6 col-md-3">
-                            <div class="p-3 h-100" style="border:1px solid @(paso >= 2 ? "var(--gold)" : "var(--border)");background:@(paso >= 2 ? "rgba(212,160,23,.12)" : "rgba(0,0,0,.2)");">
-                                <i class="fa-solid fa-fire-burner mb-1" style="color:@(paso >= 2 ? "var(--gold-2)" : "var(--muted-2)");"></i>
+                            <div class="process-step @(paso >= 2 ? "process-step--active" : "")">
+                                <i class="fa-solid fa-fire-burner mb-1"></i>
                                 <div class="small fw-bold">2. Orden aceptada</div>
                                 <small class="text-muted">Preparando en barra</small>
                             </div>
                         </div>
                         <div class="col-6 col-md-3">
-                            <div class="p-3 h-100" style="border:1px solid @(paso >= 3 ? "var(--gold)" : "var(--border)");background:@(paso >= 3 ? "rgba(212,160,23,.12)" : "rgba(0,0,0,.2)");">
-                                <i class="fa-solid fa-clipboard-check mb-1" style="color:@(paso >= 3 ? "var(--gold-2)" : "var(--muted-2)");"></i>
+                            <div class="process-step @(paso >= 3 ? "process-step--active" : "")">
+                                <i class="fa-solid fa-clipboard-check mb-1"></i>
                                 <div class="small fw-bold">3. Orden confirmada</div>
                                 <small class="text-muted">Asignando repartidor</small>
                             </div>
                         </div>
                         <div class="col-6 col-md-3">
-                            <div class="p-3 h-100" style="border:1px solid @(paso >= 4 ? "var(--success)" : "var(--border)");background:@(paso >= 4 ? "rgba(155,210,122,.14)" : "rgba(0,0,0,.2)");">
-                                <i class="fa-solid fa-truck-fast mb-1" style="color:@(paso >= 4 ? "var(--success)" : "var(--muted-2)");"></i>
+                            <div class="process-step @(paso >= 4 ? "process-step--done" : "")">
+                                <i class="fa-solid fa-truck-fast mb-1"></i>
                                 <div class="small fw-bold">4. Pedido enviado</div>
                                 <small class="text-muted">Comprobante listo</small>
                             </div>
@@ -187,13 +185,12 @@ else
 
                 @if (enviada)
                 {
-                    <div class="p-3 mb-4 d-flex justify-content-between align-items-center flex-wrap gap-3"
-                         style="background:rgba(34,92,54,.35);border:1px solid rgba(125,255,154,.45);">
+                    <div class="order-shipped-banner mb-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
                         <div>
-                            <strong class="d-block" style="color:#d8ffe1;">
+                            <strong class="d-block">
                                 <i class="fa-solid fa-circle-check me-1"></i> ¡Tu pedido ya fue enviado!
                             </strong>
-                            <small style="color:var(--text);">
+                            <small>
                                 @(orden.Repartidor is not null
                                     ? $"Repartidor asignado: {orden.Repartidor.Nombre} · Tlf: {orden.Repartidor.Telefono} ({orden.Repartidor.Vehiculo})"
                                     : "Tu orden ya salió a entrega.")

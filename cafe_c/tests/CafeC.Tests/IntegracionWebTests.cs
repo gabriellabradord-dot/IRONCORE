@@ -401,6 +401,15 @@ public class IntegracionWebTests
     public async Task TokenMiddleware_DistingueCredencialAdminDeClienteNormal()
     {
         using var testScope = new SqliteTestScope();
+        using (var scope = testScope.Factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<CafeDbContext>();
+            var pedido = await db.Pedidos.OrderBy(p => p.Id).FirstAsync();
+            pedido.Estado = EstadoPedido.Pendiente;
+            pedido.PeticionEspecial = "alergico a las nueces";
+            await db.SaveChangesAsync();
+        }
+
         using var client = testScope.Factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             AllowAutoRedirect = false

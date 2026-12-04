@@ -1,4 +1,3 @@
-
 (function () {
     "use strict";
 
@@ -27,14 +26,14 @@
             menu.classList.contains("is-open") ? close() : open();
         });
         closeTargets.forEach(function (el) { el.addEventListener("click", close); });
-        links.forEach(function (link) { link.addEventListener("click", function () { window.setTimeout(close, 120); }); });
+        links.forEach(function (link) { link.addEventListener("click", function () { window.setTimeout(close, 140); }); });
         document.addEventListener("keydown", function (e) { if (e.key === "Escape" && menu.classList.contains("is-open")) close(); });
     }
 
     function initReveal() {
         const selector = [
             ".stat-card", ".panel", ".equipment-card", ".detail-hero",
-            ".form-page .panel", ".filter-bar", ".empty-state"
+            ".form-page .panel", ".filter-bar", ".empty-state", ".section-portal-card"
         ].join(",");
         const nodes = document.querySelectorAll(selector);
         if (!nodes.length) return;
@@ -43,7 +42,7 @@
         nodes.forEach(function (el, idx) {
             if (el.classList.contains("hero")) return;
             el.classList.add("reveal");
-            el.style.animationDelay = ((idx % 4) * 90) + "ms";
+            el.style.animationDelay = ((idx % 4) * 65) + "ms";
             if (reduceMotion) el.classList.add("is-visible");
         });
         if (reduceMotion) return;
@@ -55,7 +54,7 @@
                     io.unobserve(entry.target);
                 }
             });
-        }, { threshold: 0.12, rootMargin: "0px 0px -8% 0px" });
+        }, { threshold: 0.08, rootMargin: "0px 0px -4% 0px" });
 
         nodes.forEach(function (el) { if (!el.classList.contains("is-visible")) io.observe(el); });
     }
@@ -133,7 +132,7 @@
         counters.forEach(function (el) {
             const target = parseInt(el.getAttribute("data-count"), 10) || 0;
             if (reduceMotion) { el.textContent = target; return; }
-            const start = performance.now(); const duration = 900;
+            const start = performance.now(); const duration = 950;
             function frame(now) {
                 const p = Math.min((now - start) / duration, 1);
                 el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));

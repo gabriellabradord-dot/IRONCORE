@@ -72,7 +72,7 @@
                 {
                     var yaAceptada = orden.Estado == EstadoPedido.Aceptada;
                     <div class="col-xl-6">
-                        <div class="p-3" style="background:rgba(0,0,0,.28);border:1px solid var(--border-hard);">
+                        <div class="admin-order-card">
                             <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                                 <div>
                                     <span class="@orden.Estado.BadgeClass()">@(yaAceptada ? "orden aceptada" : "orden pendiente")</span>
@@ -188,7 +188,7 @@
                                     }
                                     @if (!string.IsNullOrWhiteSpace(orden.PeticionEspecial))
                                     {
-                                        <span class="cell-sub" style="color:var(--gold-2);text-transform:none;">
+                                        <span class="cell-sub" style="color:var(--caramel-deep);text-transform:none;">
                                             <i class="fa-solid fa-triangle-exclamation"></i> Petición: @orden.PeticionEspecial
                                         </span>
                                     }

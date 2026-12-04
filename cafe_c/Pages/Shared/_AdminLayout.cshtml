@@ -7,11 +7,12 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#120d09" />
+    <meta name="theme-color" content="#FAF5EE" />
     <title>@ViewData["Title"] · Admin CAFÉCORE</title>
+    <link rel="icon" type="image/svg+xml" href="~/images/cafecore-logo.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -33,7 +34,10 @@
         <div class="fight-menu__panel glass-panel">
             <div class="fight-menu__top">
                 <a class="fight-brand" asp-page="/Admin/Index">
-                    <span class="fight-brand__icon"><i class="fa-solid fa-shield-halved"></i></span>
+                    <span class="fight-brand__icon cafecore-logo-wrap">
+                        <span class="coffee-steam" aria-hidden="true"><span></span><span></span><span></span></span>
+                        <img src="~/images/cafecore-logo.svg" alt="Logo CAFÉCORE" class="cafecore-logo-img" />
+                    </span>
                     <span class="fight-brand__text">
                         <strong>ADMIN<span>CORE</span></strong>
                         <small>CONSOLA DE GESTIÓN OPERATIVA</small>
@@ -84,9 +88,15 @@
 
     <div class="app-shell">
         <header class="app-topbar">
-            <div class="topbar-heading">
-                <span class="eyebrow">@(ViewData["Eyebrow"] ?? "Consola Administrativa · CAFÉCORE")</span>
-                <h1>@ViewData["Title"]</h1>
+            <div class="topbar-brand-group">
+                <a asp-page="/Admin/Index" class="cafecore-logo-wrap d-none d-sm-inline-flex" aria-label="Dashboard Admin CAFÉCORE">
+                    <span class="coffee-steam" aria-hidden="true"><span></span><span></span><span></span></span>
+                    <img src="~/images/cafecore-logo.svg" alt="CAFÉCORE" class="cafecore-logo-img" />
+                </a>
+                <div class="topbar-heading">
+                    <span class="eyebrow">@(ViewData["Eyebrow"] ?? "Consola Administrativa · CAFÉCORE")</span>
+                    <h1>@ViewData["Title"]</h1>
+                </div>
             </div>
             <div class="topbar-actions">
                 <a asp-page="/Admin/Index" class="btn btn-ghost d-none d-lg-inline-flex">
@@ -122,7 +132,7 @@
                 <div class="alert alert-rocky alert-rocky--success mb-4" role="status">
                     <i class="fa-solid fa-circle-check"></i>
                     <span>@mensajeExito</span>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
                 </div>
             }
             @if (TempData["Error"] is string mensajeError)
@@ -130,7 +140,7 @@
                 <div class="alert alert-rocky alert-rocky--danger mb-4" role="alert">
                     <i class="fa-solid fa-triangle-exclamation"></i>
                     <span>@mensajeError</span>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
                 </div>
             }
             @RenderBody()
