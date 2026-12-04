@@ -1,89 +1,116 @@
 GUION — MIGUEL
-Tema: código de seguridad + frontend administrativo
+Tema: lógica de negocio y estructura de Pages en Razor
 Duración: 5:00
+Reparto: Gabriel = backend; Paulina = base de datos y migraciones; Miguel = lógica de negocio y estructura Razor.
+Nota: los números de línea corresponden a esta copia del proyecto.
 
 PREPARACIÓN
 Proyecto: /home/gabriel/Proyectos/IRONCORE/cafe_c
-Abrir: Program.cs, Services/TokenAccesoMiddleware.cs, Pages/Account/Login.cshtml.cs, Pages/Admin/Pedidos/Index.cshtml.cs, Pages/Admin/Pedidos/Index.cshtml y Services/ComprobantePdfService.cs.
+Abrir: la carpeta Pages completa, Pages/_ViewStart.cshtml, Pages/_ViewImports.cshtml, Pages/Admin/_ViewStart.cshtml, Pages/Shared/_Layout.cshtml, Services/CarritoService.cs, Services/OpcionesSeccion.cs, Pages/Panaderia/Index.cshtml.cs, Pages/Bebidas/Index.cshtml.cs, Pages/CafeGrano/Index.cshtml.cs, Pages/Orden/Index.cshtml.cs, Pages/Orden/Index.cshtml, Pages/Orden/Confirmacion.cshtml.cs, Pages/ProcesoPedido/Index.cshtml.cs y Pages/Admin/Pedidos/Index.cshtml.cs.
 Tener la aplicación corriendo con “dotnet run”.
 
 [0:00–0:15] PRESENTACIÓN
-Soy Miguel. Con Paulina nos encargamos del código; yo explico la seguridad y el frontend del administrador.
+Soy Miguel y me encargo de la lógica de negocio y de la estructura de Pages en Razor. Voy a mostrar cómo se organizan las páginas, cómo se arma la orden, cómo se calculan precios y stock, y cómo el administrador despacha un pedido. Gabriel explica el backend; Paulina, la base de datos.
 
-[0:15–1:15] BLOQUE 1: AUTENTICACIÓN Y PERMISOS
-Abro Program.cs.
-- Líneas 14 a 24: autenticación por cookie “CafeCore.Auth”, HttpOnly, ocho horas.
-- Líneas 26 a 30: la política “AdminOnly” exige el rol Administrador.
-- Líneas 51 a 54: toda la carpeta /Admin queda protegida con esa política.
-- Líneas 96 a 101: el orden es sesión, autenticación, token y autorización: primero se identifica al usuario y después se decide si pasa.
+[0:15–1:05] BLOQUE 1: LA ESTRUCTURA DE PAGES
+En Razor Pages cada archivo .cshtml es la vista y su .cshtml.cs es el PageModel. La ruta sale de la carpeta: Pages/Orden/Index.cshtml responde en /Orden/Index.
+- Pages/_ViewStart.cshtml, líneas 1 a 3: asigna el layout general “_Layout”.
+- Pages/Admin/_ViewStart.cshtml, líneas 1 a 3: asigna “_AdminLayout” solo al área administrativa.
+- Pages/_ViewImports.cshtml, líneas 1 a 5: importa Models, Data, Services, el namespace y los Tag Helpers.
+- Pages/Index.cshtml, líneas 9 a 72: carrusel de anuncios; líneas 75 a 115: tres tarjetas de acceso a Panadería, Bebidas y Café-Grano.
+- Panaderia, Bebidas y CafeGrano: catálogo y agregado por sección.
+- Orden: la orden y el checkout; Orden/Confirmacion: el cierre de compra.
+- ProcesoPedido: notificaciones y descarga del comprobante.
+- Account: Login, Register y Logout.
+- Admin: Dashboard, Pedidos, StockCafe, Gastos y Productos.
+- Carrito/Index.cshtml.cs, líneas 10 y 11, y Pedidos/Seguimiento.cshtml.cs, líneas 10 y 11: son redirecciones de compatibilidad a /Orden y /ProcesoPedido.
 
-Abro Services/TokenAccesoMiddleware.cs.
-- Líneas 24 a 40: busca el token en TokensAcceso y valida que el token y el usuario estén activos y que no haya vencido.
-- Líneas 45 a 55: construye la identidad con id, nombre, token y rol.
-- Líneas 73 a 83: si la ruta empieza por /api/admin y no hay identidad, responde 401.
-- Líneas 85 a 94: si hay identidad pero no es administrador, responde 403.
+Pages/Shared/_Layout.cshtml es el layout del comprador:
+- Líneas 1 y 2: inyecta CarritoService y CafeDbContext.
+- Líneas 5 a 25: calcula unidades, subtotal, conteos por sección y notificaciones sin leer.
+- Líneas 58 a 64: botón hamburguesa “CARTA”.
+- Líneas 91 a 127: las tres tarjetas de sección.
+- Líneas 130 a 152: “Tu Orden en Curso”, con subtotal, contadores y acceso a /Orden.
+- Líneas 174 a 238: barra superior con secciones, notificaciones, orden y usuario.
+- Líneas 241 a 257: mensajes de éxito o error y RenderBody.
 
-El token se acepta por “Authorization: Bearer”, “X-Auth-Token”, “?token=” o la cookie “CafeCore.Token”.
+[1:05–1:55] BLOQUE 2: CARRITOSERVICE, EL CORAZÓN DEL NEGOCIO
+Abro Services/CarritoService.cs.
+- Líneas 34 a 38: claves de sesión y tasa de impuesto del 8 %.
+- Líneas 50 a 67: obtiene o crea la clave de la orden en sesión.
+- Líneas 75 a 97: registra los códigos de pedido del cliente en sesión y en una cookie de 7 días.
+- Líneas 116 a 149: lee los items, cuenta unidades, calcula subtotales por sección, total e impuesto redondeado.
+- Líneas 154 a 177: al agregar, valida disponibilidad, cantidad mínima, recorta el comentario a 120 y calcula el precio final en el servidor como PrecioCop + recargo, con mínimo de 500 COP.
+- Líneas 180 a 197: suma lo que ya hay del mismo producto, calcula el cupo restante y nunca supera el stock; si coincide configuración, comentario y precio, reutiliza la línea.
+- Líneas 199 a 224: agrega o actualiza la línea, guarda la sesión y sincroniza el borrador en base de datos.
+- Líneas 227 a 283: actualizar cantidades, eliminar líneas o vaciar la orden.
+- Líneas 295 a 370: sincroniza OrdenesCliente en estado “EnArmado”: busca la orden de la sesión, borra o crea detalles, recalcula subtotales e impuesto y guarda. Las líneas 372 a 375 protegen la sesión si hay un bloqueo momentáneo de escritura.
 
-[1:15–2:15] BLOQUE 2: LOGIN Y SEPARACIÓN DE ROLES
-Abro Pages/Account/Login.cshtml.cs.
-- Líneas 42 a 49: si ya hay sesión, el administrador va a /Admin/Index y el cliente a /Index.
-- Líneas 75 a 81: se busca la cuenta activa por usuario o correo y se verifica la contraseña.
-- Líneas 100 a 124: si no hay token activo, se crea uno y se guarda en la base.
-- Líneas 126 a 135: se crean los claims: id, usuario, nombre, token y rol.
-- Líneas 137 a 149: se firma la cookie y se guarda el token en “CafeCore.Token”.
-- Líneas 151 a 156: el administrador va a /Admin/Index; el cliente, a /Index.
+[1:55–2:40] BLOQUE 3: OPCIONES Y PÁGINAS DE SECCIÓN
+Abro Services/OpcionesSeccion.cs.
+- Líneas 17 a 22: tamaños de bebida: pequeño 0, mediano 1.500, grande 3.000.
+- Líneas 24 a 30: leches; la de soya suma 1.500.
+- Líneas 32 a 36: molienda entera o molida.
+- Líneas 42 a 51: bolsas de café: 250 g al 70 % del precio base, 500 g al precio base y 1 kg al 180 %.
+- Líneas 53 a 62: recargo de bebida por tamaño, vainilla y leche.
+- Líneas 64 a 79: arma el texto de configuración.
+- Líneas 81 a 98: temperatura solo para panes y sabor normalizado.
+- Líneas 100 a 104: precio del grano con mínimo de 500.
+- Líneas 106 a 111: configuración de bolsa y molienda.
 
-Por eso el administrador nunca ve la tienda. Y si intenta abrir una página de comprador, como Panaderia/Index.cshtml.cs, líneas 32 a 35, se le redirige al panel.
+El navegador solo envía claves de opción; nunca envía el precio. Ese es el punto clave.
+- Panaderia/Index.cshtml.cs, líneas 30 a 35: si es administrador, lo manda al panel.
+- Líneas 37 a 49: consulta productos disponibles y arma hasta cinco especiales.
+- Líneas 64 a 94: busca el producto, arma la configuración, lo agrega y decide si va a /Orden o vuelve a la sección.
+- Bebidas, líneas 54 a 89: recibe tamaño, leche, azúcar y vainilla; pide el recargo a OpcionesSeccion.
+- Café-Grano, líneas 53 a 87: recibe bolsa y molienda; el precio se calcula en el servidor.
 
-[2:15–3:25] BLOQUE 3: EL DESPACHO EN CUATRO PASOS
+[2:40–3:35] BLOQUE 4: CHECKOUT EN ORDEN
+Abro Pages/Orden/Index.cshtml.
+- Líneas 51 a 67: agrupa la orden en las tres secciones y muestra el subtotal de cada una.
+- Líneas 125 a 134: resumen con subtotales, impuesto del 8 % y total.
+- Líneas 142 a 177: datos de entrega y petición especial de máximo 120 caracteres.
+- Líneas 181 a 199: Efectivo contra-entrega o Tarjeta ficticia.
+- Líneas 201 a 225: formulario de tarjeta y botón “Generar ejemplo”.
+- Líneas 227 a 229: botón para confirmar por el total.
+
+Abro Pages/Orden/Index.cshtml.cs.
+- Líneas 73 a 90: si es administrador, redirige; si hay usuario, precarga el nombre.
+- Líneas 115 a 128: rechaza orden vacía y valida el formulario.
+- Líneas 130 a 142: si es tarjeta, exige número, titular, vencimiento y CVV.
+- Líneas 144 a 169: vuelve a consultar los productos y valida disponibilidad y stock real antes de descontar.
+- Líneas 177 a 220: descuenta stock, arma detalles y suma subtotales por sección.
+- Líneas 222 a 224: recalcula impuesto y total en el servidor.
+- Líneas 233 a 265: crea o actualiza OrdenesCliente y la deja “Confirmada”.
+- Líneas 267 a 275: calcula NumeroLlegada como máximo más uno y genera un código único CF-fecha-sufijo.
+- Líneas 277 a 307: crea el Pedido con modalidad, pago, petición, estado Pendiente y totales.
+- Líneas 309 a 316: guarda, registra el código, vacía la orden y redirige a Confirmacion.
+
+Confirmacion.cshtml.cs, líneas 19 a 37, busca por código, no por Id. Confirmacion.cshtml, líneas 17 a 27, solo muestra código, pago y entrega: el Id y el NumeroLlegada quedan en el panel administrativo.
+
+[3:35–4:25] BLOQUE 5: EL DESPACHO DEL ADMINISTRADOR
 Abro Pages/Admin/Pedidos/Index.cshtml.cs.
+- Líneas 35 a 79: carga los pedidos y los separa en pendientes, aceptadas, próximos a entrega, órdenes a entregar y enviadas; también calcula ventas y deliveries disponibles.
+- Líneas 84 a 112: aceptar solo si está Pendiente, cambia a Aceptada y crea la notificación.
+- Líneas 117 a 170: confirmar guarda pago, ajusta EstadoPago, recorta la petición a 120 y crea la notificación de confirmación.
+- Líneas 175 a 204: asignar delivery busca un repartidor disponible, lo enlaza y genera el PDF.
+- Líneas 227 a 293: anexar y enviar exige archivo, extensión .pdf, contenido que empiece por “%PDF-”, guarda el anexo, marca Enviado y notifica.
+- Líneas 295 a 329: cancelar devuelve las cantidades al stock antes de marcar Cancelado.
 
-Paso 1, aceptar, líneas 84 a 112:
-- Línea 87: solo acepta órdenes Pendientes.
-- Línea 93: pasa a Aceptada y la línea 94 registra la fecha.
-- Líneas 96 a 106: crea la notificación que el cliente verá en /ProcesoPedido.
+En Pages/Admin/Pedidos/Index.cshtml:
+- Líneas 56 a 144: etapa 1, aceptar y confirmar.
+- Líneas 149 a 224: etapa 2, elegir uno de los 10 deliveries y generar PDF.
+- Líneas 229 a 290: etapa 3, descargar, anexar y enviar.
+- Líneas 295 a 356: historial de enviados.
 
-Paso 2, confirmar, líneas 117 a 170:
-- Líneas 146 y 147: guarda pago confirmado y ajusta EstadoPago a “pago” o “pago-contra-entrega”.
-- Líneas 148 a 150: recorta la petición especial a 120 caracteres.
-- Líneas 151 y 152: pasa a Confirmada y registra la fecha.
+[4:25–5:00] PREGUNTAS TRAMPA Y CIERRE
+1. “¿El comprador puede cambiar el precio desde el navegador?”
+   No. El formulario envía producto y opciones; el precio final se calcula en CarritoService, línea 177, y se recalcula en el checkout.
+2. “¿‘Comprar ya’ y ‘Añadir a la orden’ hacen lo mismo?”
+   Ambos agregan; “Comprar ya” manda comprarAhora=true y va a /Orden, el otro vuelve a la sección.
+3. “¿Qué pasa si el stock cambia entre el carrito y la confirmación?”
+   El checkout vuelve a leer la base y valida stock en las líneas 144 a 169 antes de descontar.
+4. “¿Dónde ve el comprador el Id o el NumeroLlegada?”
+   En ninguna parte. La confirmación y el seguimiento usan el código público; el Id y el turno son internos del administrador.
 
-Paso 3, asignar delivery y generar PDF, líneas 175 a 204:
-- Línea 187: busca un repartidor disponible.
-- Línea 194: lo asigna al pedido.
-- Línea 195: genera el PDF.
-- Línea 196: guarda la ruta del comprobante.
-
-Paso 4, anexar y enviar, líneas 227 a 293:
-- Líneas 239 a 243: exige un archivo.
-- Líneas 245 a 250: exige extensión .pdf.
-- Líneas 256 a 260: valida que empiece por “%PDF-”; no sirve renombrar un archivo.
-- Líneas 262 a 269: guarda el anexo en /comprobantes/anexados.
-- Líneas 270 y 271: marca Enviado y guarda la fecha.
-
-La cancelación está en las líneas 295 a 329; las líneas 316 a 322 devuelven las cantidades al stock antes de marcar Cancelada. El PDF se genera en Services/ComprobantePdfService.cs, líneas 20 a 32, y el encabezado, la modalidad y el número de orden se dibujan en las líneas 49 a 58, sin librerías externas pesadas.
-
-[3:25–4:20] BLOQUE 4: FRONTEND ADMINISTRATIVO Y DEMOSTRACIÓN
-Abro Pages/Admin/Pedidos/Index.cshtml.
-- Línea 79: “ID #@orden.Id · Llegada #@orden.NumeroLlegada” en pendientes.
-- Líneas 114 a 152: formulario para confirmar, marcar pago y editar la petición.
-- Línea 180: el mismo “ID # · Llegada #” en “Próximos a entrega”.
-- Líneas 202 a 218: selector de delivery y botón para asignarlo.
-- Línea 261: el mismo “ID # · Llegada #” en “Órdenes a entregar”.
-- Líneas 269 a 280: descargar el PDF y anexarlo para enviar.
-
-En la demo entro con admindelcofe@gmail.com y la clave 3103042504@g, y caigo directo en /Admin/Index. Abro Órdenes, muestro “ID #1 · Llegada #1”, confirmo la orden, le asigno un delivery, descargo el PDF, lo anexo y envío el pedido. Para los tokens, llamo a /api/admin/ordenes-pendientes sin token y muestro el 401; con “cli_tienda_camila_demo_2026”, el 403; y con “adm_shield_cafecore_master_2026”, el 200.
-
-[4:20–5:00] PREGUNTAS TRAMPA
-1. “¿El token reemplaza la cookie de sesión?”
-   No. La cookie autentica las páginas Razor; el token habilita la API administrativa. Ambos construyen identidad, pero para canales distintos.
-2. “¿Cómo evitan que el administrador vea la tienda?”
-   El login lo manda a /Admin/Index y las páginas de comprador revisan el rol; Panaderia/Index.cshtml.cs, líneas 32 a 35, lo redirigen.
-3. “¿Qué pasa si anexan un archivo que no es PDF?”
-   Se rechaza por extensión y por contenido: las líneas 245 a 260 verifican el nombre y que los primeros bytes sean “%PDF-”.
-4. “¿Qué pasa con el stock si se cancela una orden?”
-   Se devuelve al inventario: las líneas 316 a 322 suman otra vez la cantidad de cada detalle antes de marcar Cancelada.
-
-[5:00] CIERRE
-El login separa los roles, el token protege la API y el panel despacha en cuatro pasos con un PDF verificable. Gracias.
+Cierro: la lógica vive en servicios y PageModels, las vistas solo presentan, y el flujo compra → confirmación → despacho queda consistente. Gracias.

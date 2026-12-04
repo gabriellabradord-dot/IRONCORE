@@ -1,68 +1,104 @@
 GUION — PAULINA
-Tema: código del flujo de compra + frontend del comprador
+Tema: base de datos: modelo, migraciones SQL, seeders y mapeo en C# con EF Core
 Duración: 5:00
+Reparto: Gabriel = backend; Paulina = base de datos y migraciones; Miguel = lógica de negocio y estructura Razor.
+Nota: los números de línea corresponden a esta copia del proyecto.
 
 PREPARACIÓN
 Proyecto: /home/gabriel/Proyectos/IRONCORE/cafe_c
-Abrir: Services/CarritoService.cs, Services/OpcionesSeccion.cs, Pages/Panaderia/Index.cshtml.cs, Pages/Panaderia/Index.cshtml, Pages/Bebidas/Index.cshtml, Pages/CafeGrano/Index.cshtml, Pages/Orden/Index.cshtml y Pages/Orden/Confirmacion.cshtml.
-Tener la aplicación corriendo con “dotnet run”.
+Abrir: database/schema.sql, la carpeta database/migrations, database/migrate.sh, database/seeders/002_productos_seeder.sql, database/seeders/003_usuarios_y_tokens_seeder.sql, database/seeders/007_pedidos_seeder.sql y Data/CafeDbContext.cs.
+Tener una terminal con “sqlite3 database/cafeteria.sqlite”.
+No ejecutar “--fresh” durante la demo: borra la base. Para la demostración usar solo consultas de lectura.
 
 [0:00–0:15] PRESENTACIÓN
-Soy Paulina. Con Miguel nos encargamos del código; yo explico el flujo de compra y el frontend del comprador.
+Soy Paulina y me encargo de la base de datos. Voy a mostrar el modelo, las migraciones SQL, los seeders y cómo ese modelo se mapea en C# con Entity Framework Core. Gabriel explica el backend; Miguel, la lógica del negocio y las páginas Razor.
 
-[0:15–1:20] BLOQUE 1: ORDEN, IMPUESTO Y PRECIOS
-Abro Services/CarritoService.cs.
-- Líneas 34 y 38: la orden vive en la sesión con la clave “CafeCore.Orden.Items” y el impuesto es 8 %.
-- Líneas 145 a 149: el impuesto se calcula en el servidor como total por 0.08, redondeado; el total con impuesto suma ambos.
-- Líneas 154 a 177: al agregar se valida el stock, el comentario se recorta a 120 (172 a 175) y el precio final se calcula en la línea 177 como “PrecioCop + recargoUnitarioCop”, con mínimo de 500 COP.
-- Líneas 180 a 197: se compara lo pedido con el stock y nunca se supera la cantidad disponible.
+[0:15–1:15] BLOQUE 1: EL MODELO Y EL ORDEN DE LAS MIGRACIONES
+Abro database/migrations. Hay diez archivos numerados; el orden importa porque las claves foráneas necesitan que exista la tabla padre:
+- 001 Categorias.
+- 002 Productos.
+- 003 Usuarios y TokensAcceso.
+- 004 StockMarcasCafe.
+- 005 GastosMensuales.
+- 006 Repartidores.
+- 007 OrdenesCliente y DetallesOrdenCliente.
+- 008 Pedidos.
+- 009 DetallesPedido.
+- 010 NotificacionesPedido.
 
-El recargo no viene del formulario. En OpcionesSeccion.cs, las líneas 17 a 22 definen tamaños; 24 a 30, leches; 32 a 36, molienda; 42 a 51, bolsas de 250 g, 500 g y 1 kg; y 100 a 104, el precio del grano. El navegador solo envía la opción, nunca el precio.
+database/schema.sql, líneas 1 a 265, es la versión consolidada para leer todo de corrido; las migraciones seguras son los archivos individuales.
+En 001, líneas 4 a 16: Id autoincremental, Seccion limitada a panaderia, bebidas o cafe-grano, Activa solo 0 o 1 y tres índices, dos de ellos únicos.
+En 002, líneas 4 a 25: Productos tiene CategoriaId obligatorio, precio mayor o igual a 500 en la línea 12, stock no negativo en la 13, banderas 0/1 y la clave foránea a Categorias con ON DELETE RESTRICT en las líneas 19 a 21.
 
-[1:20–2:15] BLOQUE 2: EL CÓDIGO DE CADA SECCIÓN
-Abro Pages/Panaderia/Index.cshtml.cs.
-- Líneas 32 a 35: si entra un administrador, se le redirige al panel; el comprador sí ve la tienda.
-- Líneas 45 a 49: se toman los especiales del carrusel, máximo cinco.
-- Líneas 64 a 95: se busca el producto, se configura con temperatura y sabor y se agrega; las líneas 92 a 94 deciden si va a /Orden o vuelve a la sección.
+[1:15–2:15] BLOQUE 2: LAS TABLAS QUE CUENTAN LA HISTORIA
+Abro 003_create_usuarios_y_tokens_table.sql.
+- Líneas 4 a 16: Usuarios con correo y usuario únicos; el rol solo puede ser Administrador o Cliente.
+- Líneas 18 a 39: TokensAcceso. Las líneas 23 a 26 obligan a que un administrador sea ADMIN_PRIVILEGIADO y un cliente CLIENTE_TIENDA. Las líneas 28 a 31 exigen ClaveFirma para el administrador y la prohíben para el cliente. Es una regla en la base, no solo en el código.
+- Líneas 41 y 42: token único e índice por usuario.
 
-En Bebidas, líneas 54 a 89, se reciben tamaño, leche, azúcar y vainilla, y el recargo se pide a OpcionesSeccion; en Café-Grano, líneas 53 a 87, se reciben bolsa y molienda, y el precio se calcula en el servidor.
+Abro 007_create_ordenes_cliente_table.sql.
+- Líneas 5 a 20: OrdenesCliente guarda el borrador que el cliente arma. La línea 9 lo deja en “EnArmado” o “Confirmada”; las líneas 10 a 14 guardan los subtotales, impuesto y total; las líneas 17 a 19 enlazan el usuario y, si se borra, dejan el campo en nulo.
+- Líneas 25 a 41: DetallesOrdenCliente. La línea 32 limita el comentario a 120 caracteres y la 34 exige cantidad mayor que cero. Las líneas 35 a 40 definen las dos claves foráneas.
 
-[2:15–3:30] BLOQUE 3: EL FRONTEND DEL COMPRADOR
-Abro Pages/Shared/_Layout.cshtml.
-- Líneas 8 a 12: se cuentan las unidades por sección.
-- Líneas 57 a 63: botón hamburguesa “CARTA”.
-- Líneas 87 a 123: tres tarjetas, una por sección, con ícono y enlace.
-- Líneas 126 a 148: “Tu Orden en Curso”, con subtotal y contadores.
-- Líneas 137 a 139: botón “Ver La Orden” con badge de unidades.
+Abro 008_create_pedidos_table.sql.
+- Línea 7: NumeroLlegada es el turno operativo, distinto del Id.
+- Línea 8: Codigo es el identificador público.
+- Línea 13: la modalidad solo puede ser EnMesa, ParaLlevar o Domicilio.
+- Líneas 15 y 16: método de pago y estado de pago con CHECK.
+- Línea 19: el estado solo admite Pendiente, Aceptada, Confirmada, Enviado, Entregado o Cancelado.
+- Líneas 20 a 24: subtotales, impuesto y total nunca negativos.
+- Líneas 31 a 39: Pedidos se conecta con OrdenesCliente con RESTRICT, y con Usuarios y Repartidores con SET NULL para no perder la historia.
+- Líneas 42 a 47: OrderClienteId, Codigo y NumeroLlegada son únicos; además hay índices por usuario, repartidor y estado con número de llegada.
 
-En panadería, “Caliente / Ambiente” aparece solo si el producto es pan (92 a 95). El bloque de modales (126 a 204) tiene temperaturas solo para panes en 147 a 162, sabor, cantidad y comentario de 120 en 164 a 188, y los dos botones en 190 a 198.
+En 009, líneas 4 a 23, están los items confirmados; la línea 11 repite el límite de 120 y la 13 exige cantidad positiva. En 010, líneas 4 a 23, están las notificaciones; la línea 9 solo permite Aceptada, Confirmada o Enviada.
 
-En bebidas, el bloque de modales (106 a 199) tiene tamaños con ícono en 127 a 143, leche y cantidad en 145 a 163, azúcar y vainilla en 165 a 177, comentario en 179 a 183 y botones en 185 a 193. En café-grano, el bloque de modales (106 a 186) tiene bolsas en 128 a 144, molienda y cantidad en 146 a 164, comentario en 166 a 170 y botones en 172 a 180.
+[2:15–3:00] BLOQUE 3: RECONSTRUIR Y SEMBRAR
+Abro database/migrate.sh.
+- Líneas 13 a 16: si se pasa “--fresh”, elimina cafeteria.sqlite, su -shm y su -wal.
+- Líneas 18 a 22: recorre migrations/*.sql en orden y los ejecuta con sqlite3.
+- Líneas 24 a 28: después ejecuta seeders/*.sql en orden.
+- Línea 30: deja la base lista para DBeaver.
 
-[3:30–4:20] BLOQUE 4: ORDEN, PAGO, CONFIRMACIÓN Y DEMO
-Abro Pages/Orden/Index.cshtml.
-- Líneas 51 a 67: la orden se agrupa en las tres secciones, con subtotal por sección.
-- Líneas 125 a 134: el resumen muestra los subtotales, el impuesto del 8 % y el total.
-- Líneas 142 a 177: los datos de entrega y la petición especial de máximo 120 caracteres.
-- Líneas 181 a 199: Efectivo, “Pago contra-entrega”, y Tarjeta, “Datos ficticios de demostración”.
-- Líneas 201 a 225: el formulario de tarjeta; la línea 204 tiene “Generar ejemplo”.
-- Líneas 227 a 229: el botón para confirmar la orden por el total.
+Los seeders cargan datos reales de demostración:
+- 002_productos_seeder.sql, líneas 4 a 105: 22 productos repartidos en las tres secciones.
+- 003_usuarios_y_tokens_seeder.sql, líneas 6 a 9: tres usuarios iniciales; el administrador es admindelcofe@gmail.com. Las líneas 11 a 30 crean los tokens: el admin “adm_shield_cafecore_master_2026” y los clientes “cli_tienda_camila_demo_2026” y “cli_tienda_mateo_demo_2026”.
+- 007_pedidos_seeder.sql, líneas 5 a 24: tres órdenes confirmadas y una en borrador, con sus detalles. Las líneas 27 a 54 crean tres pedidos y las 56 a 64 sus detalles. Las líneas 66 a 71 crean las notificaciones de seguimiento.
 
-El cambio de efectivo a tarjeta está en wwwroot/js/site.js, líneas 146 a 180: la línea 154 muestra u oculta el formulario y las líneas 167 a 170 llenan los datos de ejemplo.
+En esta copia, la base tiene 5 categorías, 22 productos, 10 repartidores, 10 marcas de café y 4 pedidos: los 3 del seeder más uno creado en una prueba. Los conteos pueden variar si ya se hicieron demos.
 
-En Pages/Orden/Index.cshtml.cs, las líneas 130 a 142 validan la tarjeta; la línea 268 calcula el NumeroLlegada como máximo más uno; y las líneas 295 a 297 dejan “pago” para tarjeta o “pago-contra-entrega” para efectivo.
+[3:00–4:00] BLOQUE 4: EL MAPEO EN C#
+Abro Data/CafeDbContext.cs.
+- Líneas 12 a 23: los DbSet son la puerta de entrada a cada tabla.
+- Líneas 25 a 29: OnModelCreating configura el modelo y detecta si el proveedor es SQLite.
+- Líneas 31 a 44: Categoria, con tabla, longitudes y los mismos índices únicos.
+- Líneas 46 a 68: Producto, con precio convertido a double en SQLite en las líneas 55 y 56, y la relación con Categoria con Restrict en las 64 a 67.
+- Líneas 70 a 84: Usuario; la línea 75 renombra la propiedad NombreUsuario a la columna “Usuario”; la 78 convierte el rol a texto.
+- Líneas 86 a 105: TokenAcceso; la línea 99 declara el token único y las 101 a 104 la relación en cascada con Usuario.
+- Líneas 128 a 142: GastoMensual, con categoria y monto convertidos.
+- Líneas 157 a 182: OrdenCliente, con los cinco decimales convertidos a double en las líneas 169 a 176.
+- Líneas 207 a 261: Pedido. La línea 209 apunta a “Pedidos”; las 212 a 222 definen obligatorios y conversiones a texto; las 230 a 237 convierten subtotales, impuesto y total; las 243 a 245 declaran los tres índices únicos; las 247 a 260 definen las relaciones con OrdenCliente, Usuario y Repartidor.
+- Líneas 263 a 306: DetallePedido y NotificacionPedido, con sus claves foráneas y borrados en cascada.
 
-En la demo agrego pandebono valluno especial en ambiente, un latte mediano con leche de soya, azúcar y vainilla, y una bolsa de 500 g de café Huila Reserva. Muestro subtotales e impuesto; con los precios actuales, el total debe dar $ 57.240 COP. Elijo Tarjeta, “Generar ejemplo” y confirmo. La confirmación (17 a 27) solo muestra código, pago y entrega; Confirmacion.cshtml.cs (19 a 29) busca por código, no por Id.
+La regla es simple: si cambia el modelo SQL, cambia la migración y cambia el DbContext. SQLite no tiene decimal nativo; por eso los montos se convierten a double solo cuando el proveedor es SQLite.
 
-[4:20–5:00] PREGUNTAS TRAMPA
-1. “¿El comprador puede cambiar el precio desde el navegador?”
-   No. El formulario envía producto y opciones; el precio final se calcula en CarritoService, línea 177.
-2. “¿‘Comprar ya’ y ‘Añadir a la orden’ hacen lo mismo?”
-   Ambos agregan. “Comprar ya” manda comprarAhora=true y va a /Orden; el otro vuelve a la sección, en Panaderia/Index.cshtml.cs, líneas 92 a 94.
-3. “¿El formulario de tarjeta cobra de verdad?”
-   No. Es ficticio: no guarda los datos y solo deja EstadoPago “pago”, en Orden/Index.cshtml.cs, líneas 295 a 297.
-4. “¿Dónde podría ver el comprador el Id o el NumeroLlegada?”
-   En ninguna parte. Confirmacion.cshtml, líneas 17 a 27, solo imprime código, método de pago y modalidad; el Id y el NumeroLlegada quedan únicamente en el panel administrativo.
+[4:00–4:40] DEMOSTRACIÓN
+En la terminal ejecuto:
+1. “sqlite3 -column -header database/cafeteria.sqlite”.
+2. “.tables” y muestro las 12 tablas.
+3. “PRAGMA foreign_keys;” para confirmar que está activo.
+4. “select count(*) from Productos;” y salen 22.
+5. “select count(*) from Repartidores;” y salen 10.
+6. “select Id, NumeroLlegada, Codigo, Estado, EstadoPago, TotalCop from Pedidos order by NumeroLlegada;” y muestro los pedidos con sus turnos y estados.
+7. “PRAGMA foreign_key_check;” y no debe devolver filas: no hay referencias rotas.
 
-[5:00] CIERRE
-Tres secciones consistentes, formularios adaptados al producto y un total calculado en el servidor. Gracias.
+[4:40–5:00] PREGUNTAS TRAMPA Y CIERRE
+1. “¿Por qué no usar solo schema.sql?”
+   Porque schema.sql es la foto consolidada; las migraciones numeradas son las que reconstruyen la base paso a paso y en orden.
+2. “¿Por qué NumeroLlegada es único?”
+   Porque es el turno operativo que ve el administrador; el Id es interno y puede tener huecos.
+3. “¿Por qué unas relaciones son CASCADE y otras SET NULL?”
+   CASCADE se usa cuando el hijo no existe sin el padre, como los detalles de un pedido; SET NULL conserva la historia cuando se borra un usuario o repartidor.
+4. “¿Por qué el pago se guarda como texto?”
+   Para que en DBeaver se lea “Efectivo”, “Tarjeta” o “pago-contra-entrega”, y la base lo valide con CHECK.
+
+Cierro: las migraciones reconstruyen la base, los seeders la llenan y el DbContext la mapea sin duplicar reglas. Gracias.
