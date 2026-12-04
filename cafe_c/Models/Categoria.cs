@@ -5,7 +5,7 @@ using System.Text;
 namespace CafeC.Models;
 
 /// <summary>
-/// Categoría del catálogo de la cafetería.
+/// Categoría del catálogo asociada a una de las 3 secciones principales (panaderia, bebidas, cafe-grano).
 /// </summary>
 public class Categoria
 {
@@ -17,16 +17,21 @@ public class Categoria
     public string Nombre { get; set; } = string.Empty;
 
     [Display(Name = "Slug")]
-    [Required(ErrorMessage = "El identificador URL (slug) es obligatorio.")]
-    [StringLength(80, ErrorMessage = "El slug no puede superar los 80 caracteres.")]
+    [Required]
+    [StringLength(80)]
     public string Slug { get; set; } = string.Empty;
 
+    [Display(Name = "Sección principal")]
+    [Required]
+    [StringLength(20)]
+    public string Seccion { get; set; } = "bebidas";
+
     [Display(Name = "Descripción")]
-    [StringLength(220, ErrorMessage = "La descripción no puede superar los 220 caracteres.")]
+    [StringLength(220)]
     public string? Descripcion { get; set; }
 
     [Display(Name = "Icono FontAwesome")]
-    [StringLength(60, ErrorMessage = "El icono no puede superar los 60 caracteres.")]
+    [StringLength(60)]
     public string Icono { get; set; } = "fa-solid fa-mug-hot";
 
     [Display(Name = "Activa")]

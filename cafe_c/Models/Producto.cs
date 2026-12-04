@@ -4,15 +4,27 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace CafeC.Models;
 
 /// <summary>
-/// Producto disponible en el menú y tienda de la cafetería (precios en COP).
+/// Item disponible en las 3 secciones de la cafetería (panaderia, bebidas, cafe-grano).
+/// Nombre estrictamente en minúsculas y sin caracteres especiales.
 /// </summary>
 public class Producto
 {
     public int Id { get; set; }
 
-    [Display(Name = "Nombre del producto")]
-    [Required(ErrorMessage = "El nombre del producto es obligatorio.")]
-    [StringLength(100, MinimumLength = 3, ErrorMessage = "El nombre debe tener entre 3 y 100 caracteres.")]
+    [Display(Name = "Sección")]
+    [Required]
+    [StringLength(20)]
+    public string Seccion { get; set; } = "bebidas";
+
+    [Display(Name = "Subtipo")]
+    [Required]
+    [StringLength(20)]
+    public string Subtipo { get; set; } = "caliente";
+
+    [Display(Name = "Nombre del item (minúsculas sin caracteres especiales)")]
+    [Required(ErrorMessage = "El nombre del item es obligatorio.")]
+    [StringLength(100, MinimumLength = 2, ErrorMessage = "El nombre debe tener entre 2 y 100 caracteres.")]
+    [MinusculasSinEspeciales]
     public string Nombre { get; set; } = string.Empty;
 
     [Display(Name = "Descripción")]
@@ -20,7 +32,11 @@ public class Producto
     [StringLength(600, MinimumLength = 10, ErrorMessage = "La descripción debe tener entre 10 y 600 caracteres.")]
     public string Descripcion { get; set; } = string.Empty;
 
-    [Display(Name = "Precio (COP)")]
+    [Display(Name = "Sabores disponibles (separados por |)")]
+    [StringLength(300)]
+    public string? SaboresDisponibles { get; set; }
+
+    [Display(Name = "Precio base (COP)")]
     [Required(ErrorMessage = "El precio en COP es obligatorio.")]
     [Range(500, 5000000, ErrorMessage = "El precio debe estar entre $ 500 y $ 5.000.000 COP.")]
     public decimal PrecioCop { get; set; }
@@ -33,12 +49,15 @@ public class Producto
     [Display(Name = "Disponible en catálogo")]
     public bool Disponible { get; set; } = true;
 
-    [Display(Name = "Producto destacado")]
+    [Display(Name = "Destacado")]
     public bool Destacado { get; set; }
+
+    [Display(Name = "Mostrar en carrusel de especiales/combos")]
+    public bool EsComboEspecial { get; set; }
 
     [Display(Name = "Imagen (URL)")]
     [Url(ErrorMessage = "Ingresa una URL válida (debe iniciar con http:// o https://).")]
-    [StringLength(500, ErrorMessage = "La URL no puede superar los 500 caracteres.")]
+    [StringLength(500)]
     public string? ImagenUrl { get; set; }
 
     [Display(Name = "Categoría")]
@@ -51,6 +70,17 @@ public class Producto
     public DateTime FechaCreacion { get; set; } = DateTime.Now;
 
     public ICollection<DetallePedido> DetallesPedido { get; set; } = new List<DetallePedido>();
+
+    [NotMapped]
+    public bool EsPan => string.Equals(Seccion, "panaderia", StringComparison.OrdinalIgnoreCase)
+                         && string.Equals(Subtipo, "pan", StringComparison.OrdinalIgnoreCase);
+
+    [NotMapped]
+    public IReadOnlyList<string> ListaSabores =>
+        string.IsNullOrWhiteSpace(SaboresDisponibles)
+            ? new[] { "tradicional de la casa", "especial del barista" }
+            : SaboresDisponibles
+                .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     [NotMapped]
     public string ImagenUrlOrDefault =>

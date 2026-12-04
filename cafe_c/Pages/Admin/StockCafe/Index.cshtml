@@ -1,0 +1,146 @@
+@page
+@model CafeC.Pages.Admin.StockCafe.IndexModel
+@{
+    ViewData["Title"] = "Stock de Café";
+    ViewData["Eyebrow"] = "Acceso con Token Admin · Marcas en Minúsculas sin Especiales";
+}
+
+<div class="page-head">
+    <div>
+        <h2>Stock de marcas de café</h2>
+        <p>Inventario de café en grano almacenado estrictamente en <strong>minúsculas y sin caracteres especiales</strong>.</p>
+    </div>
+    <div class="page-head__actions">
+        <a asp-page="/Admin/Pedidos/Index" class="btn btn-ghost"><i class="fa-solid fa-receipt"></i> Órdenes</a>
+        <a asp-page="/Admin/Gastos/Index" class="btn btn-ghost"><i class="fa-solid fa-wallet"></i> Gastos Mensuales</a>
+    </div>
+</div>
+
+<section class="stat-grid" aria-label="Resumen de stock de café">
+    <article class="stat-card stat-card--orange">
+        <div class="stat-card__top">
+            <span class="stat-card__icon"><i class="fa-solid fa-seedling"></i></span>
+            <span class="stat-card__trend">Bodega</span>
+        </div>
+        <p class="stat-card__value">@Model.Marcas.Count</p>
+        <span class="stat-card__label">Marcas registradas</span>
+        <div class="stat-card__foot"><i class="fa-solid fa-font"></i> 100% minúsculas sin especiales</div>
+    </article>
+
+    <article class="stat-card stat-card--amber">
+        <div class="stat-card__top">
+            <span class="stat-card__icon"><i class="fa-solid fa-scale-balanced"></i></span>
+            <span class="stat-card__trend stat-card__trend--warn">@Model.TotalBolsas bolsas</span>
+        </div>
+        <p class="stat-card__value">@Model.TotalKilos.ToString("0.#") kg</p>
+        <span class="stat-card__label">Kilos disponibles</span>
+        <div class="stat-card__foot"><i class="fa-solid fa-mug-hot"></i> Grano tostado fresco</div>
+    </article>
+
+    <article class="stat-card stat-card--neon">
+        <div class="stat-card__top">
+            <span class="stat-card__icon"><i class="fa-solid fa-coins"></i></span>
+            <span class="stat-card__trend stat-card__trend--up">COP</span>
+        </div>
+        <p class="stat-card__value" style="font-size:clamp(1.7rem,2.8vw,2.4rem);">@Model.ValorTotalInventarioCop.ToCop()</p>
+        <span class="stat-card__label">Valor en inventario</span>
+        <div class="stat-card__foot"><i class="fa-solid fa-database"></i> Calculado por costo/kilo</div>
+    </article>
+</section>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <section class="panel">
+            <div class="panel__head">
+                <h2 class="panel__title"><i class="fa-solid fa-boxes-packing"></i> Inventario por marca</h2>
+            </div>
+            <div class="panel__body panel__body--flush">
+                <div class="table-wrap">
+                    <table class="gc-table table-cards">
+                        <thead>
+                            <tr>
+                                <th>Marca (minúsculas)</th>
+                                <th>Origen / Tostión</th>
+                                <th>Costo/kg</th>
+                                <th class="text-end">Ajustar stock (kg / bolsas)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Marcas)
+                            {
+                                <tr>
+                                    <td data-label="Marca">
+                                        <strong style="text-transform:lowercase;">@item.Marca</strong>
+                                        <span class="cell-sub">Valor: @item.ValorInventarioFormateado</span>
+                                    </td>
+                                    <td data-label="Origen">
+                                        <span style="text-transform:lowercase;">@item.Origen</span>
+                                        <span class="cell-sub" style="text-transform:lowercase;">tostion: @item.TipoTostion</span>
+                                    </td>
+                                    <td data-label="Costo/kg">@item.CostoKiloFormateado</td>
+                                    <td class="text-end" data-label="Stock">
+                                        <form method="post" asp-page-handler="ActualizarStock" class="d-inline-flex gap-2 align-items-center m-0">
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <input type="number" step="0.5" min="0" name="stockKilos" value="@item.StockKilos.ToString(System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm" style="width:90px;" aria-label="Kilos de @item.Marca" />
+                                            <input type="number" min="0" name="bolsasDisponibles" value="@item.BolsasDisponibles" class="form-control form-control-sm" style="width:85px;" aria-label="Bolsas de @item.Marca" />
+                                            <button type="submit" class="btn btn-ghost btn-sm">Guardar</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-xl-4">
+        <section class="panel">
+            <div class="panel__head">
+                <h2 class="panel__title"><i class="fa-solid fa-plus"></i> Nueva marca de café</h2>
+            </div>
+            <div class="panel__body">
+                <form method="post" asp-page-handler="AgregarMarca" novalidate>
+                    <div class="mb-3">
+                        <label asp-for="NuevaMarca.Marca" class="form-label">Marca <span class="req">*</span></label>
+                        <input asp-for="NuevaMarca.Marca" class="form-control" placeholder="ej. sello rojo origen" />
+                        <p class="form-hint">Se guarda en minúsculas y sin tildes ni símbolos.</p>
+                        <span asp-validation-for="NuevaMarca.Marca"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="NuevaMarca.Origen" class="form-label">Origen <span class="req">*</span></label>
+                        <input asp-for="NuevaMarca.Origen" class="form-control" placeholder="ej. antioquia" />
+                        <span asp-validation-for="NuevaMarca.Origen"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="NuevaMarca.TipoTostion" class="form-label">Tostión</label>
+                        <select asp-for="NuevaMarca.TipoTostion" class="form-select">
+                            <option value="clara">clara</option>
+                            <option value="media">media</option>
+                            <option value="media oscura">media oscura</option>
+                            <option value="oscura">oscura</option>
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label asp-for="NuevaMarca.StockKilos" class="form-label">Kilos</label>
+                            <input asp-for="NuevaMarca.StockKilos" type="number" step="0.5" min="0" class="form-control" />
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="NuevaMarca.BolsasDisponibles" class="form-label">Bolsas</label>
+                            <input asp-for="NuevaMarca.BolsasDisponibles" type="number" min="0" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="NuevaMarca.CostoKiloCop" class="form-label">Costo por kilo (COP)</label>
+                        <input asp-for="NuevaMarca.CostoKiloCop" type="number" step="1000" min="1000" class="form-control" />
+                    </div>
+                    <button type="submit" class="btn btn-accent w-100">
+                        <i class="fa-solid fa-plus"></i> Registrar marca en stock
+                    </button>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>

@@ -1,8 +1,12 @@
-@inject CarritoService Carrito
+@inject CarritoService Orden
 @{
     var paginaActual = ViewContext.RouteData.Values["page"]?.ToString() ?? "/Index";
     string Activo(params string[] rutas) => rutas.Any(r => paginaActual.StartsWith(r, StringComparison.OrdinalIgnoreCase)) ? "is-active" : "";
-    var unidadesCarrito = Carrito.ContarUnidades();
+    var unidadesOrden = Orden.ContarUnidades();
+    var subtotalParcial = Orden.CalcularTotalCop();
+    var countPanaderia = Orden.ObtenerPorSeccion("panaderia").Sum(i => i.Cantidad);
+    var countBebidas = Orden.ObtenerPorSeccion("bebidas").Sum(i => i.Cantidad);
+    var countGrano = Orden.ObtenerPorSeccion("cafe-grano").Sum(i => i.Cantidad);
     var autenticado = User.Identity?.IsAuthenticated == true;
 }
 <!DOCTYPE html>
@@ -10,8 +14,8 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#1a120b" />
-    <meta name="description" content="CAFÉCORE · Tienda de café colombiano en COP, pedidos en línea y gestión operativa de cafetería." />
+    <meta name="theme-color" content="#120d09" />
+    <meta name="description" content="CAFÉCORE · Cafetería virtual colombiana: Panadería, Bebidas y Café en Grano con precios en COP." />
     <title>@ViewData["Title"] · CAFÉCORE</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -35,86 +39,105 @@
 <body>
     <div class="grain" aria-hidden="true"></div>
 
-    <!-- Botón hamburguesa fijo -->
-    <button class="fight-menu-btn" id="fightMenuBtn" type="button" aria-controls="fightMenu" aria-expanded="false" aria-label="Abrir menú">
+    <!-- Botón hamburguesa fijo del comprador -->
+    <button class="fight-menu-btn" id="fightMenuBtn" type="button" aria-controls="fightMenu" aria-expanded="false" aria-label="Abrir menú de la cafetería">
         <span class="fight-menu-btn__ring"></span>
         <span class="fight-menu-btn__bars" aria-hidden="true">
             <span></span><span></span><span></span>
         </span>
-        <span class="fight-menu-btn__label">MENU</span>
+        <span class="fight-menu-btn__label">CARTA</span>
     </button>
 
-    <!-- Menú glass fullscreen/lateral -->
+    <!-- Menú hamburguesa diseñado con 3 grandes secciones visuales + resumen de La Orden para verse completo y rico -->
     <aside class="fight-menu" id="fightMenu" aria-hidden="true">
         <div class="fight-menu__backdrop" data-menu-close></div>
-        <div class="fight-menu__panel glass-panel">
-            <div class="fight-menu__top">
-                <a class="fight-brand" asp-page="/Index">
-                    <span class="fight-brand__icon"><i class="fa-solid fa-mug-hot"></i></span>
-                    <span class="fight-brand__text">
-                        <strong>CAFÉ<span>CORE</span></strong>
-                        <small>CAFÉ COLOMBIANO · TIENDA & TALLER</small>
-                    </span>
-                </a>
-                <button class="fight-menu__close" type="button" data-menu-close aria-label="Cerrar menú">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+        <div class="fight-menu__panel glass-panel d-flex flex-column justify-content-between">
+            <div>
+                <div class="fight-menu__top">
+                    <a class="fight-brand" asp-page="/Index">
+                        <span class="fight-brand__icon"><i class="fa-solid fa-mug-saucer"></i></span>
+                        <span class="fight-brand__text">
+                            <strong>CAFÉ<span>CORE</span></strong>
+                            <small>EXPERIENCIA CAFETERA VIRTUAL</small>
+                        </span>
+                    </a>
+                    <button class="fight-menu__close" type="button" data-menu-close aria-label="Cerrar menú">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <p class="fight-menu__kicker mb-0">Nuestras 3 Secciones</p>
+                    <a asp-page="/Index" class="small text-decoration-none"><i class="fa-solid fa-house me-1"></i>Portada</a>
+                </div>
+
+                <nav class="buyer-menu-cards" aria-label="Secciones principales de la cafetería">
+                    <a class="buyer-menu-card @Activo("/Panaderia")" asp-page="/Panaderia/Index" style="--i:1">
+                        <span class="buyer-menu-card__icon"><i class="fa-solid fa-bread-slice"></i></span>
+                        <div class="buyer-menu-card__body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <strong>1. PANADERÍA</strong>
+                                <span class="chip">Combos & Horno</span>
+                            </div>
+                            <small>Pasteles artesanales, panes calientes o al ambiente y postres de autor.</small>
+                        </div>
+                        <i class="fa-solid fa-chevron-right buyer-menu-card__arrow"></i>
+                    </a>
+
+                    <a class="buyer-menu-card @Activo("/Bebidas")" asp-page="/Bebidas/Index" style="--i:2">
+                        <span class="buyer-menu-card__icon"><i class="fa-solid fa-mug-hot"></i></span>
+                        <div class="buyer-menu-card__body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <strong>2. BEBIDAS</strong>
+                                <span class="chip">Calientes & Frías</span>
+                            </div>
+                            <small>Espressos, lattes, métodos y frappés con leche entera, descremada o soya.</small>
+                        </div>
+                        <i class="fa-solid fa-chevron-right buyer-menu-card__arrow"></i>
+                    </a>
+
+                    <a class="buyer-menu-card @Activo("/CafeGrano")" asp-page="/CafeGrano/Index" style="--i:3">
+                        <span class="buyer-menu-card__icon"><i class="fa-solid fa-bag-shopping"></i></span>
+                        <div class="buyer-menu-card__body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <strong>3. CAFÉ-GRANO</strong>
+                                <span class="chip">250g · 500g · 1kg</span>
+                            </div>
+                            <small>Bolsas de microlotes colombianos recién tostados para preparar en casa.</small>
+                        </div>
+                        <i class="fa-solid fa-chevron-right buyer-menu-card__arrow"></i>
+                    </a>
+                </nav>
+
+                <!-- Bloque en vivo de La Orden dentro del menú para darle cuerpo y utilidad inmediata -->
+                <div class="menu-order-box mt-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fight-menu__kicker mb-0"><i class="fa-solid fa-receipt me-1"></i> Tu Orden en Curso</span>
+                        <strong style="color:var(--gold-2);">@subtotalParcial.ToCop()</strong>
+                    </div>
+                    <div class="menu-order-pills mb-3">
+                        <span><i class="fa-solid fa-bread-slice"></i> Panadería: <strong>@countPanaderia</strong></span>
+                        <span><i class="fa-solid fa-mug-hot"></i> Bebidas: <strong>@countBebidas</strong></span>
+                        <span><i class="fa-solid fa-bag-shopping"></i> Grano: <strong>@countGrano</strong></span>
+                    </div>
+                    <a asp-page="/Orden/Index" class="btn btn-neon w-100">
+                        <i class="fa-solid fa-clipboard-check"></i> Ver La Orden (@unidadesOrden items)
+                    </a>
+                </div>
             </div>
 
-            <p class="fight-menu__kicker">Tienda & Cafetería</p>
-            <nav class="fight-menu__nav" aria-label="Navegación principal">
-                <a class="fight-link @Activo("/Index")" asp-page="/Index" style="--i:1">
-                    <span class="fight-link__num">01</span>
-                    <span class="fight-link__text">Inicio</span>
-                    <span class="fight-link__icon"><i class="fa-solid fa-house"></i></span>
-                </a>
-                <a class="fight-link @Activo("/Tienda")" asp-page="/Tienda/Index" style="--i:2">
-                    <span class="fight-link__num">02</span>
-                    <span class="fight-link__text">Catálogo de Productos</span>
-                    <span class="fight-link__icon"><i class="fa-solid fa-store"></i></span>
-                </a>
-                <a class="fight-link @Activo("/Carrito")" asp-page="/Carrito/Index" style="--i:3">
-                    <span class="fight-link__num">03</span>
-                    <span class="fight-link__text">Mi Carrito (@unidadesCarrito)</span>
-                    <span class="fight-link__icon"><i class="fa-solid fa-cart-shopping"></i></span>
-                </a>
-            </nav>
-
-            <p class="fight-menu__kicker mt-3">Administración & Taller</p>
-            <nav class="fight-menu__nav" aria-label="Navegación administrativa">
-                <a class="fight-link @Activo("/Admin/Productos")" asp-page="/Admin/Productos/Index" style="--i:4">
-                    <span class="fight-link__num">04</span>
-                    <span class="fight-link__text">Admin Productos</span>
-                    <span class="fight-link__icon"><i class="fa-solid fa-boxes-stacked"></i></span>
-                </a>
-                <a class="fight-link @Activo("/Admin/Pedidos")" asp-page="/Admin/Pedidos/Index" style="--i:5">
-                    <span class="fight-link__num">05</span>
-                    <span class="fight-link__text">Pedidos</span>
-                    <span class="fight-link__icon"><i class="fa-solid fa-receipt"></i></span>
-                </a>
-                <a class="fight-link @Activo("/Equipos")" asp-page="/Equipos/Index" style="--i:6">
-                    <span class="fight-link__num">06</span>
-                    <span class="fight-link__text">Equipos</span>
-                    <span class="fight-link__icon"><i class="fa-solid fa-mug-saucer"></i></span>
-                </a>
-                <a class="fight-link @Activo("/Mantenimientos")" asp-page="/Mantenimientos/Index" style="--i:7">
-                    <span class="fight-link__num">07</span>
-                    <span class="fight-link__text">Mantenimientos</span>
-                    <span class="fight-link__icon"><i class="fa-solid fa-screwdriver-wrench"></i></span>
-                </a>
-                <a class="fight-link @Activo("/Tecnicos")" asp-page="/Tecnicos/Index" style="--i:8">
-                    <span class="fight-link__num">08</span>
-                    <span class="fight-link__text">Técnicos</span>
-                    <span class="fight-link__icon"><i class="fa-solid fa-user-gear"></i></span>
-                </a>
-            </nav>
-
-            <div class="fight-menu__footer">
-                <div class="fight-menu__status">
-                    <span class="status-dot"></span>
-                    SISTEMA ACTIVO · POSTGRESQL 16
+            <div class="fight-menu__footer mt-4">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                    <div class="fight-menu__status">
+                        <span class="status-dot"></span>
+                        TOSTIÓN FRESCA DEL DÍA · ENVÍO RÁPIDO
+                    </div>
+                    @if (!autenticado)
+                    {
+                        <a asp-page="/Account/Login" class="small"><i class="fa-solid fa-user me-1"></i>Mi cuenta</a>
+                    }
                 </div>
-                <p class="fight-menu__quote">"El buen café colombiano se disfruta mejor recién tostado y a la temperatura exacta."</p>
+                <p class="fight-menu__quote mb-0">"Granos seleccionados del Huila, Nariño y Quindío directos a tu taza."</p>
             </div>
         </div>
     </aside>
@@ -122,33 +145,34 @@
     <div class="app-shell">
         <header class="app-topbar">
             <div class="topbar-heading">
-                <span class="eyebrow">@(ViewData["Eyebrow"] ?? "Cafetería Colombiana")</span>
+                <span class="eyebrow">@(ViewData["Eyebrow"] ?? "Cafetería Virtual Colombiana")</span>
                 <h1>@ViewData["Title"]</h1>
             </div>
             <div class="topbar-actions">
-                <a asp-page="/Tienda/Index" class="btn btn-ghost d-none d-md-inline-flex">
-                    <i class="fa-solid fa-store"></i>
-                    <span>Catálogo</span>
+                <a asp-page="/Panaderia/Index" class="btn btn-ghost d-none d-xl-inline-flex">
+                    <i class="fa-solid fa-bread-slice"></i><span>Panadería</span>
                 </a>
-                <a asp-page="/Carrito/Index" class="btn btn-accent position-relative" aria-label="Ir al carrito">
-                    <i class="fa-solid fa-cart-shopping"></i>
-                    <span class="d-none d-sm-inline">Carrito</span>
-                    @if (unidadesCarrito > 0)
+                <a asp-page="/Bebidas/Index" class="btn btn-ghost d-none d-xl-inline-flex">
+                    <i class="fa-solid fa-mug-hot"></i><span>Bebidas</span>
+                </a>
+                <a asp-page="/CafeGrano/Index" class="btn btn-ghost d-none d-xl-inline-flex">
+                    <i class="fa-solid fa-bag-shopping"></i><span>Café-Grano</span>
+                </a>
+                <a asp-page="/Orden/Index" class="btn btn-accent position-relative" aria-label="Ir a La Orden">
+                    <i class="fa-solid fa-receipt"></i>
+                    <span class="d-none d-sm-inline">La Orden</span>
+                    @if (unidadesOrden > 0)
                     {
-                        <span class="cart-count-badge">@unidadesCarrito</span>
+                        <span class="cart-count-badge">@unidadesOrden</span>
                     }
                 </a>
                 @if (autenticado)
                 {
-                    <a asp-page="/Admin/Productos/Index" class="btn btn-ghost d-none d-xl-inline-flex" title="Panel de administración">
-                        <i class="fa-solid fa-sliders"></i>
-                        <span>Admin</span>
-                    </a>
                     <div class="user-chip">
-                        <span class="user-chip__avatar">AD</span>
+                        <span class="user-chip__avatar">CL</span>
                         <span class="user-chip__text">
-                            <strong>@(User.Identity?.Name ?? "admin")</strong>
-                            <small>Administrador</small>
+                            <strong>@(User.Identity?.Name ?? "cliente")</strong>
+                            <small>Comprador</small>
                         </span>
                     </div>
                     <form method="post" asp-page="/Account/Logout" class="m-0">
@@ -160,8 +184,8 @@
                 else
                 {
                     <a asp-page="/Account/Login" class="btn btn-ghost">
-                        <i class="fa-solid fa-lock"></i>
-                        <span class="d-none d-sm-inline">Acceso Admin</span>
+                        <i class="fa-solid fa-user"></i>
+                        <span class="d-none d-sm-inline">Ingresar</span>
                     </a>
                 }
             </div>
@@ -188,10 +212,9 @@
         </main>
 
         <footer class="app-footer">
-            <span>© @DateTime.Now.Year CAFÉCORE · TIENDA & OPERACIÓN DE CAFETERÍA (COP)</span>
+            <span>© @DateTime.Now.Year CAFÉCORE · PANADERÍA · BEBIDAS · CAFÉ-GRANO (COP)</span>
             <span class="app-footer__meta">
-                <i class="fa-solid fa-database"></i> POSTGRESQL 16 + EF CORE
-                <i class="fa-brands fa-docker"></i> DOCKER COMPOSE
+                <span><i class="fa-solid fa-mug-hot"></i> CAFÉ 100% COLOMBIANO</span>
             </span>
         </footer>
     </div>

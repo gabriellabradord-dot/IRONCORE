@@ -1,0 +1,163 @@
+@page
+@model CafeC.Pages.Admin.Gastos.IndexModel
+@{
+    ViewData["Title"] = "Gastos Mensuales";
+    ViewData["Eyebrow"] = "Acceso con Token Admin · Finanzas Operativas";
+}
+
+<div class="page-head">
+    <div>
+        <h2>Control de gastos mensuales</h2>
+        <p>Registra y audita los egresos mensuales de materia prima, empaques, flota de los 10 deliveries y servicios en COP.</p>
+    </div>
+    <div class="page-head__actions">
+        <a asp-page="/Admin/Pedidos/Index" class="btn btn-ghost"><i class="fa-solid fa-receipt"></i> Órdenes</a>
+        <a asp-page="/Admin/StockCafe/Index" class="btn btn-ghost"><i class="fa-solid fa-seedling"></i> Stock Café</a>
+    </div>
+</div>
+
+<section class="stat-grid" aria-label="Resumen de gastos mensuales">
+    <article class="stat-card stat-card--orange">
+        <div class="stat-card__top">
+            <span class="stat-card__icon"><i class="fa-solid fa-wallet"></i></span>
+            <span class="stat-card__trend">Total</span>
+        </div>
+        <p class="stat-card__value" style="font-size:clamp(1.7rem,2.8vw,2.4rem);">@Model.TotalGastosCop.ToCop()</p>
+        <span class="stat-card__label">Egresos del filtro</span>
+        <div class="stat-card__foot"><i class="fa-solid fa-list"></i> @Model.Gastos.Count registros</div>
+    </article>
+
+    <article class="stat-card stat-card--neon">
+        <div class="stat-card__top">
+            <span class="stat-card__icon"><i class="fa-solid fa-circle-check"></i></span>
+            <span class="stat-card__trend stat-card__trend--up">Pagados</span>
+        </div>
+        <p class="stat-card__value" style="font-size:clamp(1.7rem,2.8vw,2.4rem);">@Model.TotalPagadosCop.ToCop()</p>
+        <span class="stat-card__label">Gastos pagados</span>
+        <div class="stat-card__foot"><i class="fa-solid fa-check"></i> Liquidados en caja</div>
+    </article>
+
+    <article class="stat-card stat-card--amber">
+        <div class="stat-card__top">
+            <span class="stat-card__icon"><i class="fa-solid fa-clock"></i></span>
+            <span class="stat-card__trend stat-card__trend--warn">Por pagar</span>
+        </div>
+        <p class="stat-card__value" style="font-size:clamp(1.7rem,2.8vw,2.4rem);">@Model.TotalPendientesCop.ToCop()</p>
+        <span class="stat-card__label">Facturas pendientes</span>
+        <div class="stat-card__foot"><i class="fa-solid fa-calendar"></i> Vencimientos del mes</div>
+    </article>
+</section>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <section class="panel">
+            <div class="panel__head">
+                <h2 class="panel__title"><i class="fa-solid fa-table-list"></i> Listado de gastos mensuales</h2>
+            </div>
+            <div class="panel__body panel__body--flush">
+                <div class="table-wrap">
+                    <table class="gc-table table-cards">
+                        <thead>
+                            <tr>
+                                <th>Periodo / Fecha</th>
+                                <th>Concepto y proveedor</th>
+                                <th>Rubro</th>
+                                <th>Monto (COP)</th>
+                                <th>Estado</th>
+                                <th class="text-end">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var g in Model.Gastos)
+                            {
+                                <tr>
+                                    <td data-label="Periodo">
+                                        <strong>@g.Mes.ToString("D2")/@g.Anio</strong>
+                                        <span class="cell-sub">@g.FechaGasto</span>
+                                    </td>
+                                    <td data-label="Concepto">
+                                        <strong>@g.Concepto</strong>
+                                        @if (!string.IsNullOrWhiteSpace(g.Proveedor))
+                                        {
+                                            <span class="cell-sub">@g.Proveedor</span>
+                                        }
+                                    </td>
+                                    <td data-label="Rubro">@g.CategoriaGasto.ToDisplayName()</td>
+                                    <td data-label="Monto"><strong>@g.MontoFormateado</strong></td>
+                                    <td data-label="Estado">
+                                        <span class="badge-state @(g.Pagado ? "badge-state--ok" : "badge-state--warn")">
+                                            @(g.Pagado ? "Pagado" : "Pendiente")
+                                        </span>
+                                    </td>
+                                    <td class="text-end" data-label="Acciones">
+                                        <div class="row-actions">
+                                            <form method="post" asp-page-handler="AlternarPagado" class="m-0">
+                                                <input type="hidden" name="id" value="@g.Id" />
+                                                <button type="submit" class="btn-icon" title="Cambiar estado de pago">
+                                                    <i class="fa-solid fa-rotate"></i>
+                                                </button>
+                                            </form>
+                                            <form method="post" asp-page-handler="Eliminar" class="m-0">
+                                                <input type="hidden" name="id" value="@g.Id" />
+                                                <button type="submit" class="btn-icon btn-icon--danger" title="Eliminar gasto">
+                                                    <i class="fa-solid fa-trash-can"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-xl-4">
+        <section class="panel">
+            <div class="panel__head">
+                <h2 class="panel__title"><i class="fa-solid fa-plus"></i> Registrar gasto</h2>
+            </div>
+            <div class="panel__body">
+                <form method="post" asp-page-handler="Crear" novalidate>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label asp-for="NuevoGasto.Mes" class="form-label">Mes</label>
+                            <input asp-for="NuevoGasto.Mes" type="number" min="1" max="12" class="form-control" />
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="NuevoGasto.Anio" class="form-label">Año</label>
+                            <input asp-for="NuevoGasto.Anio" type="number" min="2020" max="2100" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="NuevoGasto.Concepto" class="form-label">Concepto <span class="req">*</span></label>
+                        <input asp-for="NuevoGasto.Concepto" class="form-control" placeholder="Ej. Compra vasos térmicos" />
+                        <span asp-validation-for="NuevoGasto.Concepto"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="NuevoGasto.CategoriaGasto" class="form-label">Categoría</label>
+                        <select asp-for="NuevoGasto.CategoriaGasto" asp-items="Html.GetEnumSelectList<CategoriaGasto>()" class="form-select"></select>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="NuevoGasto.Proveedor" class="form-label">Proveedor</label>
+                        <input asp-for="NuevoGasto.Proveedor" class="form-control" placeholder="Opcional" />
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="NuevoGasto.MontoCop" class="form-label">Monto (COP) <span class="req">*</span></label>
+                        <input asp-for="NuevoGasto.MontoCop" type="number" step="1000" min="500" class="form-control" placeholder="450000" />
+                        <span asp-validation-for="NuevoGasto.MontoCop"></span>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input asp-for="NuevoGasto.Pagado" class="form-check-input" />
+                        <label asp-for="NuevoGasto.Pagado" class="form-check-label">Ya se encuentra pagado</label>
+                    </div>
+                    <button type="submit" class="btn btn-accent w-100">
+                        <i class="fa-solid fa-floppy-disk"></i> Guardar gasto mensual
+                    </button>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>

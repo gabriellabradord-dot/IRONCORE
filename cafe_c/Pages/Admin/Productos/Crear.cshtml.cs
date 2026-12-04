@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CafeC.Pages.Admin.Productos;
 
-[Authorize]
+[Authorize(Policy = "AdminOnly")]
 public class CrearModel : PageModel
 {
     private readonly CafeDbContext _db;
@@ -30,13 +30,15 @@ public class CrearModel : PageModel
 
     public async Task<IActionResult> OnPostAsync()
     {
-        if (!ModelState.IsValid)
+        // Normalizar siempre el nombre del item a minúsculas y sin caracteres especiales.
+        Producto.Nombre = TextoNormalizador.NormalizarMinusculasSinEspeciales(Producto.Nombre);
+        ModelState.Remove("Producto.Nombre");
+        if (!TryValidateModel(Producto, nameof(Producto)))
         {
             await CargarCategoriasAsync();
             return Page();
         }
 
-        Producto.Nombre = Producto.Nombre.Trim();
         Producto.Descripcion = Producto.Descripcion.Trim();
         Producto.ImagenUrl = string.IsNullOrWhiteSpace(Producto.ImagenUrl) ? null : Producto.ImagenUrl.Trim();
         Producto.FechaCreacion = DateTime.Now;
@@ -44,7 +46,7 @@ public class CrearModel : PageModel
         _db.Productos.Add(Producto);
         await _db.SaveChangesAsync();
 
-        TempData["Success"] = $"Producto «{Producto.Nombre}» creado con precio {Producto.PrecioFormateado}.";
+        TempData["Success"] = $"Item «{Producto.Nombre}» creado con precio {Producto.PrecioFormateado}.";
         return RedirectToPage("Index");
     }
 

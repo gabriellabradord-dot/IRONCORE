@@ -3,17 +3,22 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CafeC.Data;
 
+/// <summary>
+/// Contexto ligero de lectura/escritura sobre las tablas definidas en database/cafeteria.sqlite.
+/// </summary>
 public class CafeDbContext : DbContext
 {
     public CafeDbContext(DbContextOptions<CafeDbContext> options) : base(options)
     {
     }
 
-    public DbSet<Equipo> Equipos => Set<Equipo>();
-    public DbSet<Mantenimiento> Mantenimientos => Set<Mantenimiento>();
-    public DbSet<Tecnico> Tecnicos => Set<Tecnico>();
     public DbSet<Categoria> Categorias => Set<Categoria>();
     public DbSet<Producto> Productos => Set<Producto>();
+    public DbSet<Usuario> Usuarios => Set<Usuario>();
+    public DbSet<TokenAcceso> TokensAcceso => Set<TokenAcceso>();
+    public DbSet<StockMarcaCafe> StockMarcasCafe => Set<StockMarcaCafe>();
+    public DbSet<GastoMensual> GastosMensuales => Set<GastoMensual>();
+    public DbSet<Repartidor> Repartidores => Set<Repartidor>();
     public DbSet<Pedido> Pedidos => Set<Pedido>();
     public DbSet<DetallePedido> DetallesPedido => Set<DetallePedido>();
 
@@ -21,50 +26,7 @@ public class CafeDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        modelBuilder.Entity<Equipo>(entity =>
-        {
-            entity.ToTable("Equipos");
-            entity.HasKey(e => e.Id);
-            entity.Property(e => e.Nombre).IsRequired().HasMaxLength(80);
-            entity.Property(e => e.Marca).IsRequired().HasMaxLength(60);
-            entity.Property(e => e.Estado).HasConversion<string>().HasMaxLength(30).IsRequired();
-            entity.Property(e => e.FechaAdquisicion).IsRequired();
-            entity.Property(e => e.ImagenUrl).HasMaxLength(500);
-        });
-
-        modelBuilder.Entity<Tecnico>(entity =>
-        {
-            entity.ToTable("Tecnicos");
-            entity.HasKey(t => t.Id);
-            entity.Property(t => t.Nombre).IsRequired().HasMaxLength(80);
-            entity.Property(t => t.Especialidad).IsRequired().HasMaxLength(60);
-            entity.HasIndex(t => t.Nombre).IsUnique().HasDatabaseName("IX_Tecnicos_Nombre_Unico");
-        });
-
-        modelBuilder.Entity<Mantenimiento>(entity =>
-        {
-            entity.ToTable("Mantenimientos");
-            entity.HasKey(m => m.Id);
-            entity.Property(m => m.Fecha).IsRequired();
-            entity.Property(m => m.Tipo).HasConversion<string>().HasMaxLength(30).IsRequired();
-            entity.Property(m => m.Descripcion).IsRequired().HasMaxLength(500);
-
-            // Regla de negocio reforzada a nivel de base de datos:
-            // un equipo no puede tener dos mantenimientos en la misma fecha.
-            entity.HasIndex(m => new { m.EquipoId, m.Fecha })
-                .IsUnique()
-                .HasDatabaseName("IX_Mantenimientos_Equipo_Fecha_Unico");
-
-            entity.HasOne(m => m.Equipo)
-                .WithMany(e => e.Mantenimientos)
-                .HasForeignKey(m => m.EquipoId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            entity.HasOne(m => m.Tecnico)
-                .WithMany(t => t.Mantenimientos)
-                .HasForeignKey(m => m.TecnicoId)
-                .OnDelete(DeleteBehavior.Restrict);
-        });
+        var esSqlite = Database.ProviderName == "Microsoft.EntityFrameworkCore.Sqlite";
 
         modelBuilder.Entity<Categoria>(entity =>
         {
@@ -72,6 +34,7 @@ public class CafeDbContext : DbContext
             entity.HasKey(c => c.Id);
             entity.Property(c => c.Nombre).IsRequired().HasMaxLength(60);
             entity.Property(c => c.Slug).IsRequired().HasMaxLength(80);
+            entity.Property(c => c.Seccion).IsRequired().HasMaxLength(20);
             entity.Property(c => c.Descripcion).HasMaxLength(220);
             entity.Property(c => c.Icono).IsRequired().HasMaxLength(60);
             entity.Property(c => c.Activa).HasDefaultValue(true);
@@ -84,12 +47,17 @@ public class CafeDbContext : DbContext
         {
             entity.ToTable("Productos");
             entity.HasKey(p => p.Id);
+            entity.Property(p => p.Seccion).IsRequired().HasMaxLength(20);
+            entity.Property(p => p.Subtipo).IsRequired().HasMaxLength(20);
             entity.Property(p => p.Nombre).IsRequired().HasMaxLength(100);
             entity.Property(p => p.Descripcion).IsRequired().HasMaxLength(600);
-            entity.Property(p => p.PrecioCop).HasPrecision(12, 0).IsRequired();
+            entity.Property(p => p.SaboresDisponibles).HasMaxLength(300);
+            var precioProp = entity.Property(p => p.PrecioCop).IsRequired();
+            if (esSqlite) precioProp.HasConversion<double>();
             entity.Property(p => p.Stock).IsRequired();
             entity.Property(p => p.Disponible).HasDefaultValue(true);
             entity.Property(p => p.Destacado).HasDefaultValue(false);
+            entity.Property(p => p.EsComboEspecial).HasDefaultValue(false);
             entity.Property(p => p.ImagenUrl).HasMaxLength(500);
             entity.Property(p => p.FechaCreacion).IsRequired();
 
@@ -99,28 +67,148 @@ public class CafeDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
+        modelBuilder.Entity<Usuario>(entity =>
+        {
+            entity.ToTable("Usuarios");
+            entity.HasKey(u => u.Id);
+            entity.Property(u => u.NombreCompleto).IsRequired().HasMaxLength(100);
+            entity.Property(u => u.NombreUsuario).HasColumnName("Usuario").IsRequired().HasMaxLength(40);
+            entity.Property(u => u.Email).HasMaxLength(120);
+            entity.Property(u => u.Contrasena).IsRequired().HasMaxLength(120);
+            entity.Property(u => u.Rol).HasConversion<string>().HasMaxLength(30).IsRequired();
+            entity.Property(u => u.Activo).HasDefaultValue(true);
+            entity.Property(u => u.FechaRegistro).IsRequired();
+
+            entity.HasIndex(u => u.NombreUsuario).IsUnique().HasDatabaseName("IX_Usuarios_Usuario_Unico");
+        });
+
+        modelBuilder.Entity<TokenAcceso>(entity =>
+        {
+            entity.ToTable("TokensAcceso");
+            entity.HasKey(t => t.Id);
+            entity.Property(t => t.Token).IsRequired().HasMaxLength(120);
+            entity.Property(t => t.Rol).HasConversion<string>().HasMaxLength(30).IsRequired();
+            entity.Property(t => t.Descripcion).HasMaxLength(200);
+            entity.Property(t => t.Activo).HasDefaultValue(true);
+            entity.Property(t => t.FechaCreacion).IsRequired();
+
+            entity.HasIndex(t => t.Token).IsUnique().HasDatabaseName("IX_TokensAcceso_Token_Unico");
+
+            entity.HasOne(t => t.Usuario)
+                .WithMany(u => u.Tokens)
+                .HasForeignKey(t => t.UsuarioId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<StockMarcaCafe>(entity =>
+        {
+            entity.ToTable("StockMarcasCafe");
+            entity.HasKey(s => s.Id);
+            entity.Property(s => s.Marca).IsRequired().HasMaxLength(80);
+            entity.Property(s => s.Origen).IsRequired().HasMaxLength(60);
+            entity.Property(s => s.TipoTostion).IsRequired().HasMaxLength(30);
+            var kilosProp = entity.Property(s => s.StockKilos).IsRequired();
+            var costoProp = entity.Property(s => s.CostoKiloCop).IsRequired();
+            if (esSqlite)
+            {
+                kilosProp.HasConversion<double>();
+                costoProp.HasConversion<double>();
+            }
+            entity.Property(s => s.BolsasDisponibles).IsRequired();
+            entity.Property(s => s.Disponible).HasDefaultValue(true);
+            entity.Property(s => s.UltimaReposicion).IsRequired();
+
+            entity.HasIndex(s => s.Marca).IsUnique().HasDatabaseName("IX_StockMarcasCafe_Marca_Unico");
+        });
+
+        modelBuilder.Entity<GastoMensual>(entity =>
+        {
+            entity.ToTable("GastosMensuales");
+            entity.HasKey(g => g.Id);
+            entity.Property(g => g.Anio).IsRequired();
+            entity.Property(g => g.Mes).IsRequired();
+            entity.Property(g => g.Concepto).IsRequired().HasMaxLength(140);
+            entity.Property(g => g.CategoriaGasto).HasConversion<string>().HasMaxLength(40).IsRequired();
+            entity.Property(g => g.Proveedor).HasMaxLength(100);
+            var montoProp = entity.Property(g => g.MontoCop).IsRequired();
+            if (esSqlite) montoProp.HasConversion<double>();
+            entity.Property(g => g.Pagado).HasDefaultValue(true);
+            entity.Property(g => g.FechaGasto).IsRequired().HasMaxLength(20);
+            entity.Property(g => g.Observaciones).HasMaxLength(240);
+        });
+
+        modelBuilder.Entity<Repartidor>(entity =>
+        {
+            entity.ToTable("Repartidores");
+            entity.HasKey(r => r.Id);
+            entity.Property(r => r.Codigo).IsRequired().HasMaxLength(16);
+            entity.Property(r => r.Nombre).IsRequired().HasMaxLength(80);
+            entity.Property(r => r.Telefono).IsRequired().HasMaxLength(25);
+            entity.Property(r => r.Vehiculo).IsRequired().HasMaxLength(80);
+            entity.Property(r => r.Disponible).HasDefaultValue(true);
+
+            entity.HasIndex(r => r.Codigo).IsUnique().HasDatabaseName("IX_Repartidores_Codigo_Unico");
+        });
+
         modelBuilder.Entity<Pedido>(entity =>
         {
             entity.ToTable("Pedidos");
             entity.HasKey(p => p.Id);
+            entity.Property(p => p.NumeroLlegada).IsRequired();
             entity.Property(p => p.Codigo).IsRequired().HasMaxLength(24);
             entity.Property(p => p.NombreCliente).IsRequired().HasMaxLength(80);
+            entity.Property(p => p.TelefonoContacto).HasMaxLength(25);
+            entity.Property(p => p.ModalidadEntrega).HasConversion<string>().HasMaxLength(30).IsRequired();
             entity.Property(p => p.MesaODireccion).IsRequired().HasMaxLength(120);
             entity.Property(p => p.MetodoPago).HasConversion<string>().HasMaxLength(30).IsRequired();
-            entity.Property(p => p.Notas).HasMaxLength(300);
+            entity.Property(p => p.EstadoPago).IsRequired().HasMaxLength(30);
+            entity.Property(p => p.PagoConfirmado).HasDefaultValue(false);
+            entity.Property(p => p.PeticionEspecial).HasMaxLength(120);
             entity.Property(p => p.Estado).HasConversion<string>().HasMaxLength(30).IsRequired();
-            entity.Property(p => p.TotalCop).HasPrecision(12, 0).IsRequired();
+
+            var subPan = entity.Property(p => p.SubtotalPanaderiaCop).IsRequired();
+            var subBeb = entity.Property(p => p.SubtotalBebidasCop).IsRequired();
+            var subGra = entity.Property(p => p.SubtotalCafeGranoCop).IsRequired();
+            var impProp = entity.Property(p => p.ImpuestoCop).IsRequired();
+            var totalProp = entity.Property(p => p.TotalCop).IsRequired();
+
+            if (esSqlite)
+            {
+                subPan.HasConversion<double>();
+                subBeb.HasConversion<double>();
+                subGra.HasConversion<double>();
+                impProp.HasConversion<double>();
+                totalProp.HasConversion<double>();
+            }
+
+            entity.Property(p => p.ComprobanteGeneradoRuta).HasMaxLength(260);
+            entity.Property(p => p.ComprobanteAnexadoRuta).HasMaxLength(260);
             entity.Property(p => p.FechaCreacion).IsRequired();
 
             entity.HasIndex(p => p.Codigo).IsUnique().HasDatabaseName("IX_Pedidos_Codigo_Unico");
+            entity.HasIndex(p => p.NumeroLlegada).IsUnique().HasDatabaseName("IX_Pedidos_NumeroLlegada_Unico");
+
+            entity.HasOne(p => p.Usuario)
+                .WithMany(u => u.Pedidos)
+                .HasForeignKey(p => p.UsuarioId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasOne(p => p.Repartidor)
+                .WithMany(r => r.Pedidos)
+                .HasForeignKey(p => p.RepartidorId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<DetallePedido>(entity =>
         {
             entity.ToTable("DetallesPedido");
             entity.HasKey(d => d.Id);
+            entity.Property(d => d.Seccion).IsRequired().HasMaxLength(20);
             entity.Property(d => d.NombreProducto).IsRequired().HasMaxLength(100);
-            entity.Property(d => d.PrecioUnitarioCop).HasPrecision(12, 0).IsRequired();
+            entity.Property(d => d.Configuracion).HasMaxLength(240);
+            entity.Property(d => d.ComentarioItem).HasMaxLength(120);
+            var unitarioProp = entity.Property(d => d.PrecioUnitarioCop).IsRequired();
+            if (esSqlite) unitarioProp.HasConversion<double>();
             entity.Property(d => d.Cantidad).IsRequired();
 
             entity.HasOne(d => d.Pedido)

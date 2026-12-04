@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CafeC.Pages.Admin.Productos;
 
-[Authorize]
+[Authorize(Policy = "AdminOnly")]
 public class EditarModel : PageModel
 {
     private readonly CafeDbContext _db;
@@ -33,7 +33,9 @@ public class EditarModel : PageModel
 
     public async Task<IActionResult> OnPostAsync(int id)
     {
-        if (!ModelState.IsValid)
+        Producto.Nombre = TextoNormalizador.NormalizarMinusculasSinEspeciales(Producto.Nombre);
+        ModelState.Remove("Producto.Nombre");
+        if (!TryValidateModel(Producto, nameof(Producto)))
         {
             await CargarCategoriasAsync();
             return Page();
@@ -45,7 +47,11 @@ public class EditarModel : PageModel
             return NotFound();
         }
 
-        productoDb.Nombre = Producto.Nombre.Trim();
+        productoDb.Nombre = Producto.Nombre;
+        productoDb.Seccion = Producto.Seccion;
+        productoDb.Subtipo = Producto.Subtipo;
+        productoDb.SaboresDisponibles = string.IsNullOrWhiteSpace(Producto.SaboresDisponibles) ? null : Producto.SaboresDisponibles.Trim();
+        productoDb.EsComboEspecial = Producto.EsComboEspecial;
         productoDb.Descripcion = Producto.Descripcion.Trim();
         productoDb.PrecioCop = Producto.PrecioCop;
         productoDb.Stock = Producto.Stock;
@@ -56,7 +62,7 @@ public class EditarModel : PageModel
 
         await _db.SaveChangesAsync();
 
-        TempData["Success"] = $"Producto «{productoDb.Nombre}» actualizado ({productoDb.PrecioFormateado}).";
+        TempData["Success"] = $"Item «{productoDb.Nombre}» actualizado ({productoDb.PrecioFormateado}).";
         return RedirectToPage("Index");
     }
 

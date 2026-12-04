@@ -1,0 +1,184 @@
+@page
+@model CafeC.Pages.CafeGrano.IndexModel
+@{
+    ViewData["Title"] = "Café-Grano";
+    ViewData["Eyebrow"] = "Sección 03 · Microlotes colombianos";
+}
+
+<div class="page-head">
+    <div>
+        <span class="hero__tag"><i class="fa-solid fa-bag-shopping"></i> Tostión fresca</span>
+        <h2>Café en grano para casa</h2>
+        <p>Bolsas de 250 g, 500 g y 1 kg de microlotes del Huila, Nariño y Quindío. Elige el tamaño —con su equivalencia en kilos— y cómo quieres la molienda.</p>
+    </div>
+    <div class="page-head__actions">
+        <a asp-page="/Orden/Index" class="btn btn-accent"><i class="fa-solid fa-receipt"></i> Ver mi orden</a>
+    </div>
+</div>
+
+@if (Model.Especiales.Count > 0)
+{
+    <div id="especialesGrano" class="carousel slide promo-carousel mb-5" data-bs-ride="carousel" data-bs-interval="5200">
+        <div class="carousel-indicators">
+            @for (var i = 0; i < Model.Especiales.Count; i++)
+            {
+                <button type="button" data-bs-target="#especialesGrano" data-bs-slide-to="@i" class="@(i == 0 ? "active" : "")" aria-label="Especial @(i + 1)"></button>
+            }
+        </div>
+        <div class="carousel-inner">
+            @for (var i = 0; i < Model.Especiales.Count; i++)
+            {
+                var especial = Model.Especiales[i];
+                <div class="carousel-item @(i == 0 ? "active" : "")">
+                    <div class="promo-slide" style="--slide-img:url('@especial.ImagenUrlOrDefault')">
+                        <div class="promo-slide__content">
+                            <span class="hero__tag"><i class="fa-solid fa-seedling"></i> Promoción de cosecha</span>
+                            <h2>@especial.Nombre</h2>
+                            <p>@especial.Descripcion</p>
+                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                                <span class="price-tag price-tag--lg">@especial.PrecioFormateado</span>
+                                <button type="button" class="btn btn-accent" data-bs-toggle="modal" data-bs-target="#grano-@especial.Id">
+                                    <i class="fa-solid fa-sliders"></i> Elegir tamaño
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+        <button class="carousel-control-prev" type="button" data-bs-target="#especialesGrano" data-bs-slide="prev" aria-label="Anterior">
+            <span class="carousel-control-prev-icon"></span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#especialesGrano" data-bs-slide="next" aria-label="Siguiente">
+            <span class="carousel-control-next-icon"></span>
+        </button>
+    </div>
+}
+
+@if (Model.Productos.Count == 0)
+{
+    <div class="panel">
+        <div class="empty-state">
+            <span class="empty-state__icon"><i class="fa-solid fa-bag-shopping"></i></span>
+            <h3>Sin bolsas disponibles</h3>
+            <p>La cosecha está en camino. Vuelve pronto para reservar tu microlote.</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="equipment-grid">
+        @foreach (var producto in Model.Productos)
+        {
+            <article class="equipment-card">
+                <div class="equipment-card__media">
+                    <img src="@producto.ImagenUrlOrDefault" alt="@producto.Nombre" data-img-fallback decoding="async" />
+                    <span class="badge-state @(producto.EstaDisponible ? "badge-state--ok" : "badge-state--danger") equipment-card__badge">
+                        @(producto.EstaDisponible ? $"Stock: {producto.Stock}" : "Agotado")
+                    </span>
+                </div>
+                <div class="equipment-card__body">
+                    <span class="equipment-card__brand">@(producto.Categoria?.Nombre ?? "Café-Grano")</span>
+                    <h3 class="equipment-card__name">@producto.Nombre</h3>
+                    <p class="product-desc">@producto.Descripcion</p>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="price-tag">@producto.PrecioFormateado</span>
+                        <span class="chip"><i class="fa-solid fa-weight-hanging"></i> 250 g · 500 g · 1 kg</span>
+                    </div>
+                    <div class="equipment-card__actions">
+                        @if (producto.EstaDisponible)
+                        {
+                            <button type="button" class="btn btn-accent btn-sm flex-grow-1" data-bs-toggle="modal" data-bs-target="#grano-@producto.Id">
+                                <i class="fa-solid fa-sliders"></i> Elegir bolsa
+                            </button>
+                        }
+                        else
+                        {
+                            <span class="badge-state badge-state--danger">Sin stock</span>
+                        }
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+}
+
+@foreach (var producto in Model.Productos.Where(p => p.EstaDisponible))
+{
+    var tamanos = OpcionesSeccion.TamanosGrano(producto);
+    <div class="modal fade" id="grano-@producto.Id" tabindex="-1" aria-labelledby="grano-@(producto.Id)-titulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content selector-modal">
+                <form method="post" asp-page-handler="Agregar">
+                    <input type="hidden" name="productoId" value="@producto.Id" />
+                    <div class="modal-header selector-modal__head">
+                        <div>
+                            <span class="selector-modal__kicker">@(producto.Categoria?.Nombre ?? "Café-Grano")</span>
+                            <h3 class="modal-title" id="grano-@(producto.Id)-titulo">@producto.Nombre</h3>
+                        </div>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body selector-modal__body">
+                        <div class="selector-preview">
+                            <img src="@producto.ImagenUrlOrDefault" alt="@producto.Nombre" data-img-fallback />
+                            <span class="price-tag">@producto.PrecioFormateado</span>
+                        </div>
+
+                        <div class="selector-block">
+                            <span class="form-label">Tamaño de la bolsa</span>
+                            <div class="option-grid option-grid--3">
+                                @for (var i = 0; i < tamanos.Count; i++)
+                                {
+                                    var tamano = tamanos[i];
+                                    var precioTamano = producto.PrecioCop + tamano.RecargoCop;
+                                    <label class="option-pill option-pill--size">
+                                        <input type="radio" name="tamano" value="@tamano.Clave" checked="@(i == 0)" />
+                                        <span class="size-visual size-visual--bag-@(i + 1)"><i class="fa-solid fa-bag-shopping"></i></span>
+                                        <strong>@tamano.Etiqueta.Replace("Bolsa ", "")</strong>
+                                        <small>@(i == 0 ? "Para 2 tazas" : i == 1 ? "Para 4 tazas" : "Para 8 tazas")</small>
+                                        <small class="price-tag price-tag--sm">@precioTamano.ToCop()</small>
+                                    </label>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-7">
+                                <div class="selector-block mb-0">
+                                    <label class="form-label" for="molienda-@producto.Id">Molienda</label>
+                                    <select class="form-select" id="molienda-@producto.Id" name="molienda">
+                                        @foreach (var molienda in Model.Moliendas)
+                                        {
+                                            <option value="@molienda.Clave">@molienda.Etiqueta</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-5">
+                                <div class="selector-block mb-0">
+                                    <label class="form-label" for="cant-grano-@producto.Id">Cantidad</label>
+                                    <input class="form-control" id="cant-grano-@producto.Id" type="number" name="cantidad" value="1" min="1" max="@Math.Max(1, producto.Stock)" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="selector-block mb-0">
+                            <label class="form-label" for="com-grano-@producto.Id">Comentario adicional (opcional · máx. 120)</label>
+                            <textarea class="form-control" id="com-grano-@producto.Id" name="comentario" rows="2" maxlength="120"
+                                      placeholder="Ej. molienda para prensa francesa…"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer selector-modal__footer">
+                        <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Seguir mirando</button>
+                        <button type="submit" name="comprarAhora" value="false" class="btn btn-neon">
+                            <i class="fa-solid fa-plus"></i> Añadir a la orden
+                        </button>
+                        <button type="submit" name="comprarAhora" value="true" class="btn btn-accent">
+                            <i class="fa-solid fa-bolt"></i> Comprar ya
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}

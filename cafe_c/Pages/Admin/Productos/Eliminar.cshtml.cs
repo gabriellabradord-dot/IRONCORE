@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CafeC.Pages.Admin.Productos;
 
-[Authorize]
+[Authorize(Policy = "AdminOnly")]
 public class EliminarModel : PageModel
 {
     private readonly CafeDbContext _db;

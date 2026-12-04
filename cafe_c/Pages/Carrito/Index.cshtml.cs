@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
 using CafeC.Data;
 using CafeC.Models;
 using CafeC.Services;
@@ -35,8 +36,16 @@ public class IndexModel : PageModel
         [StringLength(80, MinimumLength = 3, ErrorMessage = "El nombre debe tener entre 3 y 80 caracteres.")]
         public string NombreCliente { get; set; } = string.Empty;
 
-        [Display(Name = "Mesa o dirección")]
-        [Required(ErrorMessage = "Indica el número de mesa o dirección de entrega.")]
+        [Display(Name = "Teléfono de contacto (opcional)")]
+        [StringLength(25, ErrorMessage = "El teléfono no puede superar los 25 caracteres.")]
+        public string? TelefonoContacto { get; set; }
+
+        [Display(Name = "Modalidad de entrega")]
+        [Required(ErrorMessage = "Selecciona cómo deseas recibir tu pedido.")]
+        public ModalidadEntrega ModalidadEntrega { get; set; } = ModalidadEntrega.Domicilio;
+
+        [Display(Name = "Dirección o mesa de entrega")]
+        [Required(ErrorMessage = "Indica la dirección exacta o mesa de entrega.")]
         [StringLength(120, MinimumLength = 2, ErrorMessage = "La ubicación debe tener entre 2 y 120 caracteres.")]
         public string MesaODireccion { get; set; } = string.Empty;
 
@@ -44,14 +53,27 @@ public class IndexModel : PageModel
         [Required(ErrorMessage = "Selecciona un método de pago.")]
         public MetodoPago MetodoPago { get; set; } = MetodoPago.Efectivo;
 
-        [Display(Name = "Notas para el barista")]
-        [StringLength(300, ErrorMessage = "Las notas no pueden superar los 300 caracteres.")]
+        [Display(Name = "Pago ya realizado (desmarca para Pago Contra-Entrega)")]
+        public bool PagoConfirmado { get; set; }
+
+        [Display(Name = "Cuadro de petición especial")]
+        [StringLength(300, ErrorMessage = "La petición especial no puede superar los 300 caracteres.")]
+        public string? PeticionEspecial { get; set; }
+
+        // Compatibilidad con envíos de formulario que usen Notas
         public string? Notas { get; set; }
     }
 
     public void OnGet()
     {
         CargarResumen();
+
+        if (User.Identity?.IsAuthenticated == true && string.IsNullOrWhiteSpace(Checkout.NombreCliente))
+        {
+            Checkout.NombreCliente = User.FindFirstValue("NombreCompleto")
+                                     ?? User.Identity.Name
+                                     ?? string.Empty;
+        }
     }
 
     public IActionResult OnPostActualizar(int productoId, int cantidad)
@@ -94,6 +116,7 @@ public class IndexModel : PageModel
 
         var ids = Items.Select(i => i.ProductoId).ToList();
         var productosDb = await _db.Productos
+            .Include(p => p.Categoria)
             .Where(p => ids.Contains(p.Id))
             .ToDictionaryAsync(p => p.Id);
 
@@ -102,9 +125,11 @@ public class IndexModel : PageModel
 
         foreach (var item in Items)
         {
-            if (!productosDb.TryGetValue(item.ProductoId, out var producto) || !producto.Disponible)
+            if (!productosDb.TryGetValue(item.ProductoId, out var producto)
+                || !producto.Disponible
+                || (producto.Categoria != null && !producto.Categoria.Activa))
             {
-                ModelState.AddModelError(string.Empty, $"El producto «{item.Nombre}» ya no está disponible.");
+                ModelState.AddModelError(string.Empty, $"El item «{item.Nombre}» ya no está disponible.");
                 return Page();
             }
 
@@ -122,22 +147,48 @@ public class IndexModel : PageModel
             detalles.Add(new DetallePedido
             {
                 ProductoId = producto.Id,
-                NombreProducto = producto.Nombre,
+                NombreProducto = TextoNormalizador.NormalizarMinusculasSinEspeciales(producto.Nombre),
                 PrecioUnitarioCop = producto.PrecioCop,
                 Cantidad = item.Cantidad
             });
         }
 
-        var sufijo = Random.Shared.Next(1000, 9999);
-        var codigo = $"CF-{DateTime.Now:yyyyMMdd}-{sufijo}";
+        string codigo;
+        do
+        {
+            var sufijo = Random.Shared.Next(1000, 9999);
+            codigo = $"CF-{DateTime.Now:yyyyMMdd}-{sufijo}";
+        } while (await _db.Pedidos.AnyAsync(p => p.Codigo == codigo));
+
+        int? usuarioId = null;
+        if (int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var uid))
+        {
+            if (await _db.Usuarios.AnyAsync(u => u.Id == uid))
+            {
+                usuarioId = uid;
+            }
+        }
+
+        var peticionRaw = !string.IsNullOrWhiteSpace(Checkout.PeticionEspecial)
+            ? Checkout.PeticionEspecial
+            : Checkout.Notas;
+
+        var numeroLlegada = (await _db.Pedidos.MaxAsync(p => (int?)p.NumeroLlegada) ?? 0) + 1;
 
         var pedido = new Pedido
         {
+            NumeroLlegada = numeroLlegada,
             Codigo = codigo,
+            UsuarioId = usuarioId,
             NombreCliente = Checkout.NombreCliente.Trim(),
+            TelefonoContacto = string.IsNullOrWhiteSpace(Checkout.TelefonoContacto)
+                ? null
+                : Checkout.TelefonoContacto.Trim(),
+            ModalidadEntrega = Checkout.ModalidadEntrega,
             MesaODireccion = Checkout.MesaODireccion.Trim(),
             MetodoPago = Checkout.MetodoPago,
-            Notas = string.IsNullOrWhiteSpace(Checkout.Notas) ? null : Checkout.Notas.Trim(),
+            PagoConfirmado = Checkout.PagoConfirmado,
+            PeticionEspecial = string.IsNullOrWhiteSpace(peticionRaw) ? null : peticionRaw.Trim(),
             Estado = EstadoPedido.Pendiente,
             TotalCop = totalCalculado,
             FechaCreacion = DateTime.Now,
@@ -148,7 +199,7 @@ public class IndexModel : PageModel
         await _db.SaveChangesAsync();
 
         _carrito.Vaciar();
-        TempData["Success"] = $"¡Pedido {pedido.Codigo} confirmado con éxito!";
+        TempData["Success"] = $"¡Orden {pedido.Codigo} registrada como pendiente!";
         return RedirectToPage("/Carrito/Confirmacion", new { codigo = pedido.Codigo });
     }
 

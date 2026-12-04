@@ -1,13 +1,13 @@
+using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using CafeC.Data;
+using CafeC.Models;
 using CafeC.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.WebEncoders;
-
-// Compatibilidad de DateTime.Today / fechas de formularios con PostgreSQL timestamp without time zone.
-AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,7 +23,11 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("AdminOnly", policy =>
+        policy.RequireRole(nameof(RolUsuario.Administrador)));
+});
 
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
@@ -35,6 +39,7 @@ builder.Services.AddSession(options =>
 });
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<CarritoService>();
+builder.Services.AddScoped<ComprobantePdfService>();
 
 builder.Services.Configure<WebEncoderOptions>(options =>
 {
@@ -45,19 +50,15 @@ builder.Services.Configure<WebEncoderOptions>(options =>
 
 builder.Services.AddRazorPages(options =>
 {
-    options.Conventions.AuthorizeFolder("/");
-    options.Conventions.AllowAnonymousToPage("/Index");
-    options.Conventions.AllowAnonymousToFolder("/Tienda");
-    options.Conventions.AllowAnonymousToFolder("/Carrito");
-    options.Conventions.AllowAnonymousToPage("/Account/Login");
-    options.Conventions.AllowAnonymousToPage("/Account/Register");
-    options.Conventions.AllowAnonymousToPage("/Error");
+    options.Conventions.AuthorizeFolder("/Admin", "AdminOnly");
 });
 
 builder.Services.AddDbContext<CafeDbContext>((sp, options) =>
 {
     var config = sp.GetRequiredService<IConfiguration>();
+    var env = sp.GetRequiredService<IWebHostEnvironment>();
     var useInMemory = config.GetValue<bool>("UseInMemoryDatabase");
+
     if (useInMemory)
     {
         var inMemoryDbName = config["InMemoryDatabaseName"] ?? "CafeCoreTests";
@@ -65,37 +66,24 @@ builder.Services.AddDbContext<CafeDbContext>((sp, options) =>
     }
     else
     {
-        var connectionString = config.GetConnectionString("DefaultConnection")
-                               ?? "Host=127.0.0.1;Port=5432;Database=cafeteria_db;Username=cafeteria";
-        options.UseNpgsql(connectionString, npgsql =>
-            npgsql.EnableRetryOnFailure(5, TimeSpan.FromSeconds(2), null));
+        var rawConnection = config.GetConnectionString("DefaultConnection")
+                            ?? "Data Source=database/cafeteria.sqlite";
+        var sqliteBuilder = new SqliteConnectionStringBuilder(rawConnection)
+        {
+            ForeignKeys = true
+        };
+
+        if (!Path.IsPathRooted(sqliteBuilder.DataSource))
+        {
+            sqliteBuilder.DataSource = Path.GetFullPath(
+                Path.Combine(env.ContentRootPath, sqliteBuilder.DataSource));
+        }
+
+        options.UseSqlite(sqliteBuilder.ToString());
     }
 });
 
 var app = builder.Build();
-
-// Inicializa el esquema en PostgreSQL (o InMemory en pruebas) y carga los datos semilla.
-using (var scope = app.Services.CreateScope())
-{
-    var db = scope.ServiceProvider.GetRequiredService<CafeDbContext>();
-    if (db.Database.IsRelational())
-    {
-        await db.Database.MigrateAsync();
-    }
-    else
-    {
-        await db.Database.EnsureCreatedAsync();
-    }
-
-    await DbSeeder.SeedAsync(db);
-
-    var tecnicoLegacy = await db.Tecnicos.FirstOrDefaultAsync(t => t.Nombre == "Carlos Mendoza");
-    if (tecnicoLegacy is not null)
-    {
-        tecnicoLegacy.Nombre = "Roberto Vargas";
-        await db.SaveChangesAsync();
-    }
-}
 
 if (!app.Environment.IsDevelopment())
 {
@@ -108,6 +96,8 @@ app.UseStaticFiles();
 app.UseSession();
 app.UseRouting();
 app.UseAuthentication();
+// Valida el token entrante (Bearer, X-Auth-Token, ?token= o cookie CafeCore.Token) contra SQLite.
+app.UseMiddleware<TokenAccesoMiddleware>();
 app.UseAuthorization();
 
 app.MapRazorPages();
@@ -115,33 +105,136 @@ app.MapRazorPages();
 // Alias amigable para el catálogo público de productos.
 app.MapGet("/productos", () => Results.Redirect("/Tienda"));
 
-// Validación remota usada por el formulario de mantenimientos (lado del cliente).
-app.MapGet("/api/mantenimientos/validar-fecha", async (
-    int equipoId,
-    string? fecha,
-    int? id,
-    CafeDbContext db) =>
+// API pública de consulta rápida del catálogo (items en minúsculas y sin caracteres especiales).
+app.MapGet("/api/catalogo", async (CafeDbContext db) =>
 {
-    if (equipoId <= 0 ||
-        !DateTime.TryParse(fecha, System.Globalization.CultureInfo.InvariantCulture,
-            System.Globalization.DateTimeStyles.None, out var fechaParseada))
+    var productos = await db.Productos
+        .AsNoTracking()
+        .Include(p => p.Categoria)
+        .Where(p => p.Disponible && (p.Categoria == null || p.Categoria.Activa))
+        .OrderByDescending(p => p.Destacado)
+        .ThenBy(p => p.Nombre)
+        .Select(p => new
+        {
+            p.Id,
+            p.Nombre,
+            p.Descripcion,
+            p.PrecioCop,
+            PrecioFormateado = p.PrecioCop.ToCop(),
+            p.Stock,
+            p.Destacado,
+            Categoria = p.Categoria != null ? p.Categoria.Nombre : "Cafetería"
+        })
+        .ToListAsync();
+
+    return Results.Ok(productos);
+});
+
+// API pública para consultar el estado de un pedido por su código.
+app.MapGet("/api/pedidos/{codigo}", async (string codigo, CafeDbContext db) =>
+{
+    var codigoNormalizado = codigo.Trim().ToUpperInvariant();
+    var pedido = await db.Pedidos
+        .AsNoTracking()
+        .Include(p => p.Detalles)
+        .Include(p => p.Repartidor)
+        .FirstOrDefaultAsync(p => p.Codigo.ToUpper() == codigoNormalizado);
+
+    if (pedido is null)
     {
-        return Results.Json(new { disponible = false, mensaje = "Selecciona un equipo y una fecha válidos." });
+        return Results.NotFound(new { mensaje = $"No existe un pedido con el código {codigoNormalizado}." });
     }
 
-    var fechaNormalizada = fechaParseada.Date;
-    var existe = await db.Mantenimientos.AnyAsync(m =>
-        m.EquipoId == equipoId &&
-        m.Fecha.Date == fechaNormalizada &&
-        (!id.HasValue || m.Id != id.Value));
-
-    return Results.Json(new
+    return Results.Ok(new
     {
-        disponible = !existe,
-        mensaje = existe
-            ? "Ese equipo ya tiene un mantenimiento registrado en esta fecha."
-            : "Fecha disponible."
+        pedido.Codigo,
+        pedido.NombreCliente,
+        Modalidad = pedido.ModalidadEntrega.ToDisplayName(),
+        Direccion = pedido.MesaODireccion,
+        MetodoPago = pedido.MetodoPago.ToDisplayName(),
+        pedido.PagoConfirmado,
+        Estado = pedido.Estado.ToDisplayName(),
+        pedido.PeticionEspecial,
+        Repartidor = pedido.Repartidor is null ? null : new
+        {
+            pedido.Repartidor.Codigo,
+            pedido.Repartidor.Nombre,
+            pedido.Repartidor.Telefono,
+            pedido.Repartidor.Vehiculo
+        },
+        pedido.ComprobanteGeneradoRuta,
+        pedido.ComprobanteAnexadoRuta,
+        pedido.TotalCop,
+        TotalFormateado = pedido.TotalFormateado,
+        pedido.FechaCreacion,
+        Detalles = pedido.Detalles.Select(d => new
+        {
+            d.NombreProducto,
+            d.Cantidad,
+            d.PrecioUnitarioCop,
+            d.SubtotalCop,
+            d.SubtotalFormateado
+        })
     });
+});
+
+// =========================================================================
+// Endpoints protegidos por Token de Administrador (/api/admin/*)
+// Acceso a: pedidos pendientes, gastos mensuales y stock de marcas de café.
+// =========================================================================
+app.MapGet("/api/admin/ordenes-pendientes", async (CafeDbContext db) =>
+{
+    var pendientes = await db.Pedidos
+        .AsNoTracking()
+        .Include(p => p.Detalles)
+        .Where(p => p.Estado == EstadoPedido.Pendiente)
+        .OrderBy(p => p.FechaCreacion)
+        .Select(p => new
+        {
+            Estado = "orden pendiente",
+            NumeroOrden = p.Codigo,
+            PrecioCop = p.TotalCop,
+            PrecioFormateado = p.TotalCop.ToCop(),
+            p.PagoConfirmado,
+            PeticionEspecial = p.PeticionEspecial ?? "",
+            Direccion = p.MesaODireccion,
+            Items = p.Detalles.Select(d => new
+            {
+                Nombre = d.NombreProducto,
+                d.Cantidad,
+                d.PrecioUnitarioCop
+            })
+        })
+        .ToListAsync();
+
+    return Results.Ok(pendientes);
+});
+
+app.MapGet("/api/admin/gastos-mensuales", async (CafeDbContext db) =>
+{
+    var gastos = await db.GastosMensuales
+        .AsNoTracking()
+        .OrderByDescending(g => g.Anio)
+        .ThenByDescending(g => g.Mes)
+        .ThenByDescending(g => g.Id)
+        .ToListAsync();
+
+    return Results.Ok(new
+    {
+        TotalGastosCop = gastos.Sum(g => g.MontoCop),
+        TotalFormateado = gastos.Sum(g => g.MontoCop).ToCop(),
+        Registros = gastos
+    });
+});
+
+app.MapGet("/api/admin/stock-cafe", async (CafeDbContext db) =>
+{
+    var stock = await db.StockMarcasCafe
+        .AsNoTracking()
+        .OrderBy(s => s.Marca)
+        .ToListAsync();
+
+    return Results.Ok(stock);
 });
 
 app.Run();

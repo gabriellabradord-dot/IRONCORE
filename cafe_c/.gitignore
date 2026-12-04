@@ -8,18 +8,19 @@ publish/
 .idea/
 TestResults/
 
-# Logs
+# Logs y comprobantes generados en ejecución
 *.log
+wwwroot/comprobantes/
 
-# Variables de entorno locales
-.env
-!.env.example
-
-# SQLite heredado
+# Archivos temporales de SQLite (el archivo principal database/cafeteria.sqlite sí se conserva)
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite-journal
 *.db
 *.db-shm
 *.db-wal
+!database/cafeteria.sqlite
 
-# SO
+# Sistema operativo
 .DS_Store
 Thumbs.db

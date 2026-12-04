@@ -1,0 +1,241 @@
+@page
+@model CafeC.Pages.Orden.IndexModel
+@{
+    ViewData["Title"] = "La Orden";
+    ViewData["Eyebrow"] = "3 secciones · Un solo total en COP";
+
+    string SeccionTitulo(string seccion) => seccion switch
+    {
+        "panaderia" => "Panadería",
+        "bebidas" => "Bebidas",
+        _ => "Café-Grano"
+    };
+    string SeccionIcono(string seccion) => seccion switch
+    {
+        "panaderia" => "fa-solid fa-bread-slice",
+        "bebidas" => "fa-solid fa-mug-hot",
+        _ => "fa-solid fa-bag-shopping"
+    };
+}
+
+<div class="page-head">
+    <div>
+        <span class="hero__tag"><i class="fa-solid fa-receipt"></i> Revisa y confirma</span>
+        <h2>La Orden</h2>
+        <p>Organizada en panadería, bebidas y café-grano. Los precios ya incluyen tus tamaños y adicionales; al final verás el impuesto y el total a pagar.</p>
+    </div>
+    <div class="page-head__actions">
+        <a asp-page="/Panaderia/Index" class="btn btn-ghost"><i class="fa-solid fa-bread-slice"></i> Panadería</a>
+        <a asp-page="/Bebidas/Index" class="btn btn-ghost"><i class="fa-solid fa-mug-hot"></i> Bebidas</a>
+        <a asp-page="/CafeGrano/Index" class="btn btn-ghost"><i class="fa-solid fa-bag-shopping"></i> Café-Grano</a>
+    </div>
+</div>
+
+@if (Model.TotalUnidades == 0)
+{
+    <div class="panel">
+        <div class="empty-state">
+            <span class="empty-state__icon"><i class="fa-solid fa-receipt"></i></span>
+            <h3>Tu orden está vacía</h3>
+            <p>Empieza por la panadería, las bebidas o una bolsa de café en grano. Todo lo que elijas se organiza aquí por sección.</p>
+            <div class="d-flex flex-wrap gap-2 justify-content-center">
+                <a asp-page="/Panaderia/Index" class="btn btn-accent btn-sm"><i class="fa-solid fa-bread-slice"></i> Panadería</a>
+                <a asp-page="/Bebidas/Index" class="btn btn-neon btn-sm"><i class="fa-solid fa-mug-hot"></i> Bebidas</a>
+                <a asp-page="/CafeGrano/Index" class="btn btn-ghost btn-sm"><i class="fa-solid fa-bag-shopping"></i> Café-Grano</a>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="order-layout">
+        <div class="order-main">
+            @foreach (var seccion in new[] { "panaderia", "bebidas", "cafe-grano" })
+            {
+                var items = seccion == "panaderia" ? Model.ItemsPanaderia
+                          : seccion == "bebidas" ? Model.ItemsBebidas
+                          : Model.ItemsCafeGrano;
+                var subtotal = items.Sum(i => i.SubtotalCop);
+
+                <section class="panel order-section">
+                    <div class="panel__head">
+                        <h2 class="panel__title">
+                            <i class="@SeccionIcono(seccion)"></i>
+                            <span>@SeccionTitulo(seccion) <small>@items.Sum(i => i.Cantidad) unidades</small></span>
+                        </h2>
+                        <span class="price-tag">@subtotal.ToCop()</span>
+                    </div>
+                    <div class="panel__body panel__body--flush">
+                        @if (items.Count == 0)
+                        {
+                            <p class="text-muted p-3 mb-0">Aún no agregaste productos de esta sección.</p>
+                        }
+                        else
+                        {
+                            @foreach (var item in items)
+                            {
+                                <article class="order-line">
+                                    <img class="order-line__thumb" src="@item.ImagenUrl" alt="@item.Nombre" data-img-fallback />
+                                    <div class="order-line__info">
+                                        <strong>@item.Nombre</strong>
+                                        @if (!string.IsNullOrWhiteSpace(item.Configuracion))
+                                        {
+                                            <span class="order-line__config">@item.Configuracion</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(item.ComentarioItem))
+                                        {
+                                            <span class="order-line__comment"><i class="fa-solid fa-note-sticky"></i> @item.ComentarioItem</span>
+                                        }
+                                    </div>
+                                    <div class="order-line__price">
+                                        <strong>@item.PrecioUnitarioFormateado</strong>
+                                        <small>@item.Cantidad ud · @item.SubtotalFormateado</small>
+                                    </div>
+                                    <div class="order-line__actions">
+                                        <form method="post" asp-page-handler="Actualizar" class="qty-control">
+                                            <input type="hidden" name="lineaId" value="@item.LineaId" />
+                                            <button type="submit" name="cantidad" value="@(item.Cantidad - 1)" class="qty-control__btn" aria-label="Quitar una unidad">
+                                                <i class="fa-solid fa-minus"></i>
+                                            </button>
+                                            <span class="qty-control__value">@item.Cantidad</span>
+                                            <button type="submit" name="cantidad" value="@(item.Cantidad + 1)" class="qty-control__btn" aria-label="Agregar una unidad">
+                                                <i class="fa-solid fa-plus"></i>
+                                            </button>
+                                        </form>
+                                        <form method="post" asp-page-handler="Eliminar" class="m-0">
+                                            <input type="hidden" name="lineaId" value="@item.LineaId" />
+                                            <button type="submit" class="btn-icon btn-icon--danger btn-icon--plain" title="Quitar de la orden" aria-label="Quitar @item.Nombre">
+                                                <i class="fa-solid fa-trash-can"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </article>
+                            }
+                        }
+                    </div>
+                </section>
+            }
+        </div>
+
+        <aside class="order-review">
+            <section class="panel order-totals">
+                <div class="panel__head">
+                    <h2 class="panel__title"><i class="fa-solid fa-calculator"></i><span>Resumen <small>@Model.TotalUnidades items</small></span></h2>
+                </div>
+                <div class="panel__body">
+                    <div class="summary-item"><span>Panadería</span><strong>@Model.SubtotalPanaderiaCop.ToCop()</strong></div>
+                    <div class="summary-item"><span>Bebidas</span><strong>@Model.SubtotalBebidasCop.ToCop()</strong></div>
+                    <div class="summary-item"><span>Café-Grano</span><strong>@Model.SubtotalCafeGranoCop.ToCop()</strong></div>
+                    <div class="summary-item"><span>Impuesto (8%)</span><strong>@Model.ImpuestoCop.ToCop()</strong></div>
+                    <div class="summary-item summary-item--total">
+                        <span>Total a pagar</span>
+                        <strong>@Model.TotalCop.ToCop()</strong>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel order-checkout">
+                <div class="panel__head">
+                    <h2 class="panel__title"><i class="fa-solid fa-credit-card"></i><span>Entrega y pago <small>Efectivo contra-entrega o tarjeta</small></span></h2>
+                </div>
+                <div class="panel__body">
+                    <form method="post" asp-page-handler="Confirmar" id="formConfirmarOrden">
+                        <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="Checkout.NombreCliente" class="form-label">Nombre completo <span class="req">*</span></label>
+                            <input asp-for="Checkout.NombreCliente" class="form-control" maxlength="80" placeholder="Ej. Laura Martínez" />
+                            <span asp-validation-for="Checkout.NombreCliente"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Checkout.TelefonoContacto" class="form-label">Teléfono de contacto</label>
+                            <input asp-for="Checkout.TelefonoContacto" class="form-control" maxlength="25" placeholder="Ej. 300 123 4567" />
+                            <span asp-validation-for="Checkout.TelefonoContacto"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Checkout.ModalidadEntrega" class="form-label">Modalidad</label>
+                            <select asp-for="Checkout.ModalidadEntrega" class="form-select">
+                                <option value="Domicilio">Domicilio</option>
+                                <option value="EnMesa">Consumo en mesa</option>
+                                <option value="ParaLlevar">Para llevar (recoger en barra)</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Checkout.MesaODireccion" class="form-label">Dirección o mesa de entrega <span class="req">*</span></label>
+                            <input asp-for="Checkout.MesaODireccion" class="form-control" maxlength="120" placeholder="Ej. Calle 85 # 14-20 Apto 501" />
+                            <span asp-validation-for="Checkout.MesaODireccion"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Checkout.PeticionEspecial" class="form-label">Petición especial (máx. 120)</label>
+                            <textarea asp-for="Checkout.PeticionEspecial" class="form-control" rows="2" maxlength="120"
+                                      placeholder="Ej. alergico a las nueces, usar jarra limpia…"></textarea>
+                            <span asp-validation-for="Checkout.PeticionEspecial"></span>
+                        </div>
+
+                        <hr class="order-checkout__divider" />
+
+                        <span class="form-label d-block mb-2">Método de pago</span>
+                        <div class="option-grid option-grid--2 mb-3">
+                            <label class="pay-option">
+                                <input type="radio" asp-for="Checkout.MetodoPago" value="Efectivo" id="pagoEfectivo" />
+                                <span>
+                                    <i class="fa-solid fa-money-bill-wave"></i>
+                                    <strong>Efectivo</strong>
+                                    <small>Pago contra-entrega</small>
+                                </span>
+                            </label>
+                            <label class="pay-option">
+                                <input type="radio" asp-for="Checkout.MetodoPago" value="Tarjeta" id="pagoTarjeta" />
+                                <span>
+                                    <i class="fa-solid fa-credit-card"></i>
+                                    <strong>Tarjeta</strong>
+                                    <small>Datos ficticios de demostración</small>
+                                </span>
+                            </label>
+                        </div>
+
+                        <div class="fake-card" id="datosTarjeta" hidden>
+                            <div class="fake-card__head">
+                                <span><i class="fa-solid fa-lock"></i> Pago seguro de demostración</span>
+                                <button type="button" class="btn btn-neon btn-sm" id="generarEjemplo">Generar ejemplo</button>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label" for="tarjetaNumero">Número de tarjeta</label>
+                                <input asp-for="Checkout.TarjetaNumero" class="form-control" id="tarjetaNumero" maxlength="19" placeholder="4242 4242 4242 4242" autocomplete="off" />
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label" for="tarjetaTitular">Titular</label>
+                                <input asp-for="Checkout.TarjetaTitular" class="form-control" id="tarjetaTitular" maxlength="60" placeholder="Nombre como aparece en la tarjeta" autocomplete="off" />
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="form-label" for="tarjetaVencimiento">Vence</label>
+                                    <input asp-for="Checkout.TarjetaVencimiento" class="form-control" id="tarjetaVencimiento" maxlength="5" placeholder="MM/AA" autocomplete="off" />
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label" for="tarjetaCvv">CVV</label>
+                                    <input asp-for="Checkout.TarjetaCvv" class="form-control" id="tarjetaCvv" maxlength="4" placeholder="123" autocomplete="off" />
+                                </div>
+                            </div>
+                            <small class="d-block mt-2 text-muted">No se realiza ningún cobro real: es un formulario ficticio para la demostración.</small>
+                        </div>
+
+                        <button type="submit" class="btn btn-accent w-100 mt-3">
+                            <i class="fa-solid fa-circle-check"></i> Confirmar orden por @Model.TotalCop.ToCop()
+                        </button>
+                    </form>
+
+                    <form method="post" asp-page-handler="Vaciar" class="mt-2" data-confirm="¿Vaciar toda tu orden?">
+                        <button type="submit" class="btn btn-ghost w-100 btn-sm">
+                            <i class="fa-solid fa-trash-can"></i> Vaciar orden
+                        </button>
+                    </form>
+                </div>
+            </section>
+        </aside>
+    </div>
+}

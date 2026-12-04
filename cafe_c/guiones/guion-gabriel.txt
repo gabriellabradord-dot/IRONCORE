@@ -1,0 +1,35 @@
+GUION — GABRIEL
+Parte: base de datos + visual del dashboard
+Total del equipo: 5:00. Mi bloque: 0:00–1:40.
+
+PREPARACIÓN
+Abrir: database/schema.sql, database/migrate.sh, Data/CafeDbContext.cs, Pages/Admin/Index.cshtml.cs y /Admin/Index.
+
+[0:00–0:15] PRESENTACIÓN
+Soy Gabriel. Me encargo de la base de datos y de mostrar cómo alimenta el dashboard.
+
+[0:15–0:55] ESQUEMA
+Abro database/schema.sql, tabla Pedidos, líneas 108 a 144.
+- Línea 110: NumeroLlegada es el turno de llegada, distinto del Id interno.
+- Línea 119: EstadoPago solo admite “pago” o “pago-contra-entrega”.
+- Líneas 123 a 127: subtotales, impuesto y total, con CHECK para que no sean negativos.
+- Líneas 140 y 141: índices únicos de Codigo y NumeroLlegada; no puede haber dos órdenes con el mismo turno.
+
+En DetallesPedido, líneas 146 a 164, la línea 153 limita el comentario a 120 caracteres y la línea 155 exige cantidad mayor que cero. La base rechaza datos inválidos aunque lleguen por fuera del formulario.
+
+[0:55–1:15] MIGRACIONES Y MAPEO
+database/migrate.sh, líneas 13 a 28: con “--fresh” borra la base y ejecuta migraciones y seeders. Así se reconstruyen los 22 productos y las órdenes de ejemplo.
+
+En Data/CafeDbContext.cs, líneas 155, 163 y 188 a 189: Pedido se mapea a la tabla, MetodoPago se guarda como texto y se declaran los índices únicos.
+
+[1:15–1:32] VISUAL: DASHBOARD
+Abro /Admin/Index. Las tarjetas de pendientes, ventas, gastos y stock salen de las consultas de Pages/Admin/Index.cshtml.cs, líneas 32 a 43; el visual lee la base.
+
+[1:32–1:40] PREGUNTAS TRAMPA
+1. “¿Por qué no usan el Id como número de llegada?”
+   El Id es interno; NumeroLlegada es el turno operativo, y el índice único impide duplicados.
+2. “¿Qué pasa si borran la base?”
+   Se regenera con “./database/migrate.sh --fresh”.
+
+[1:40] CIERRE Y PASO A PAULINA
+Paulina continúa con el código de compra y el frontend del comprador.

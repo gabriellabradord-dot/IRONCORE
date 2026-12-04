@@ -9,9 +9,12 @@
 <div class="page-head">
     <div>
         <h2>¡Gracias por tu pedido, @pedido.NombreCliente!</h2>
-        <p>Tu orden fue registrada en nuestra barra y ya se encuentra en cola de preparación.</p>
+        <p>Guarda tu código <strong>@pedido.Codigo</strong> para consultar el estado de preparación cuando quieras.</p>
     </div>
     <div class="page-head__actions">
+        <a asp-page="/Pedidos/Seguimiento" asp-route-Codigo="@pedido.Codigo" class="btn btn-ghost">
+            <i class="fa-solid fa-magnifying-glass"></i> Seguir pedido
+        </a>
         <a asp-page="/Tienda/Index" class="btn btn-accent">
             <i class="fa-solid fa-store"></i> Volver al catálogo
         </a>
@@ -67,12 +70,17 @@
                 <div class="summary-item"><span>Código</span><strong>@pedido.Codigo</strong></div>
                 <div class="summary-item"><span>Estado</span><span class="@pedido.Estado.BadgeClass()">@pedido.Estado.ToDisplayName()</span></div>
                 <div class="summary-item"><span>Cliente</span><strong>@pedido.NombreCliente</strong></div>
+                @if (!string.IsNullOrWhiteSpace(pedido.TelefonoContacto))
+                {
+                    <div class="summary-item"><span>Teléfono</span><strong>@pedido.TelefonoContacto</strong></div>
+                }
+                <div class="summary-item"><span>Modalidad</span><strong>@pedido.ModalidadEntrega.ToDisplayName()</strong></div>
                 <div class="summary-item"><span>Entrega</span><strong>@pedido.MesaODireccion</strong></div>
                 <div class="summary-item"><span>Método de pago</span><strong>@pedido.MetodoPago.ToDisplayName()</strong></div>
                 <div class="summary-item"><span>Fecha</span><strong>@pedido.FechaCreacion.ToString("dd/MM/yyyy HH:mm")</strong></div>
-                @if (!string.IsNullOrWhiteSpace(pedido.Notas))
+                @if (!string.IsNullOrWhiteSpace(pedido.PeticionEspecial))
                 {
-                    <div class="summary-item"><span>Notas</span><strong>@pedido.Notas</strong></div>
+                    <div class="summary-item"><span>Petición especial</span><strong>@pedido.PeticionEspecial</strong></div>
                 }
                 <div class="summary-item mt-3">
                     <span>Total (COP)</span>

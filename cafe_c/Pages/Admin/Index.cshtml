@@ -1,0 +1,166 @@
+@page
+@model CafeC.Pages.Admin.IndexModel
+@{
+    ViewData["Title"] = "Dashboard Operativo";
+    ViewData["Eyebrow"] = "Panel exclusivo de Administrador · Sin tienda pública";
+}
+
+<div class="page-head">
+    <div>
+        <h2>Centro de control administrativo</h2>
+        <p>Gestiona órdenes por ID y número de llegada, asigna los 10 deliveries con comprobante PDF, audita gastos mensuales y controla el stock de marcas de café.</p>
+    </div>
+</div>
+
+<section class="stat-grid" aria-label="Indicadores operativos del administrador">
+    <article class="stat-card stat-card--amber">
+        <div class="stat-card__top">
+            <span class="stat-card__icon"><i class="fa-solid fa-bell-concierge"></i></span>
+            <span class="stat-card__trend stat-card__trend--warn">Cola en vivo</span>
+        </div>
+        <p class="stat-card__value">@Model.OrdenesPendientesCount</p>
+        <span class="stat-card__label">Órdenes pendientes</span>
+        <div class="stat-card__foot">
+            <i class="fa-solid fa-motorcycle"></i> @Model.ProximosAEntregaCount por asignar · @Model.OrdenesAEntregarCount por anexar PDF
+        </div>
+    </article>
+
+    <article class="stat-card stat-card--neon">
+        <div class="stat-card__top">
+            <span class="stat-card__icon"><i class="fa-solid fa-sack-dollar"></i></span>
+            <span class="stat-card__trend stat-card__trend--up">Ingresos vs Gastos</span>
+        </div>
+        <p class="stat-card__value" style="font-size:clamp(1.8rem,3vw,2.6rem);">@Model.VentasAcumuladasCop.ToCop()</p>
+        <span class="stat-card__label">Ventas registradas</span>
+        <div class="stat-card__foot">
+            <i class="fa-solid fa-wallet"></i> Gastos mensuales: @Model.GastosMesActualCop.ToCop()
+        </div>
+    </article>
+
+    <article class="stat-card stat-card--orange">
+        <div class="stat-card__top">
+            <span class="stat-card__icon"><i class="fa-solid fa-seedling"></i></span>
+            <span class="stat-card__trend">@Model.TotalMarcasCafe marcas</span>
+        </div>
+        <p class="stat-card__value">@Model.KilosTotalesCafe.ToString("0.#") kg</p>
+        <span class="stat-card__label">Stock café en grano</span>
+        <div class="stat-card__foot">
+            <i class="fa-solid fa-mug-hot"></i> @Model.TotalItemsCarta items activos · @Model.DeliveriesDisponibles deliveries listos
+        </div>
+    </article>
+</section>
+
+<!-- Accesos directos a todas las funciones de gestión -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6 col-xl-3">
+        <a asp-page="/Admin/Pedidos/Index" class="panel d-block h-100 p-4 text-decoration-none">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="stat-card__icon"><i class="fa-solid fa-motorcycle"></i></span>
+                <span class="badge-state badge-state--warn">Prioritario</span>
+            </div>
+            <h3 class="mb-2">Órdenes & Deliveries</h3>
+            <p class="text-muted mb-0">Confirmar pendientes, asignar uno de los 10 deliveries, generar y anexar comprobante PDF.</p>
+        </a>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <a asp-page="/Admin/StockCafe/Index" class="panel d-block h-100 p-4 text-decoration-none">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="stat-card__icon"><i class="fa-solid fa-seedling"></i></span>
+                <span class="chip">minúsculas</span>
+            </div>
+            <h3 class="mb-2">Stock Marcas Café</h3>
+            <p class="text-muted mb-0">Control de kilos, bolsas y orígenes con marcas en minúsculas y sin caracteres especiales.</p>
+        </a>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <a asp-page="/Admin/Gastos/Index" class="panel d-block h-100 p-4 text-decoration-none">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="stat-card__icon"><i class="fa-solid fa-wallet"></i></span>
+                <span class="chip">COP</span>
+            </div>
+            <h3 class="mb-2">Gastos Mensuales</h3>
+            <p class="text-muted mb-0">Registro de insumos, empaques, logística de deliveries y facturas del mes.</p>
+        </a>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <a asp-page="/Admin/Productos/Index" class="panel d-block h-100 p-4 text-decoration-none">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="stat-card__icon"><i class="fa-solid fa-boxes-stacked"></i></span>
+                <span class="chip">3 secciones</span>
+            </div>
+            <h3 class="mb-2">Carta & Secciones</h3>
+            <p class="text-muted mb-0">Administrar items de Panadería, Bebidas y Café-Grano con stock y precios COP.</p>
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <section class="panel">
+            <div class="panel__head">
+                <h2 class="panel__title">
+                    <i class="fa-solid fa-list-ol"></i>
+                    <span>Cola de órdenes por ID y N° de llegada<small>Datos internos visibles únicamente para el Administrador</small></span>
+                </h2>
+                <a asp-page="/Admin/Pedidos/Index" class="btn btn-accent btn-sm">Gestionar órdenes</a>
+            </div>
+            <div class="panel__body panel__body--flush">
+                <div class="table-wrap">
+                    <table class="gc-table table-cards">
+                        <thead>
+                            <tr>
+                                <th>ID / Llegada</th>
+                                <th>Cliente y dirección</th>
+                                <th>Estado de pago (BD)</th>
+                                <th>Total c/impuesto</th>
+                                <th>Etapa</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var o in Model.UltimasOrdenes)
+                            {
+                                <tr>
+                                    <td data-label="ID / Llegada">
+                                        <strong>ID #@o.Id · Llegada #@o.NumeroLlegada</strong>
+                                        <span class="cell-sub">@o.Codigo</span>
+                                    </td>
+                                    <td data-label="Cliente">
+                                        <strong>@o.NombreCliente</strong>
+                                        <span class="cell-sub">@o.MesaODireccion</span>
+                                    </td>
+                                    <td data-label="Pago BD">
+                                        <span class="badge-state @(o.PagoConfirmado ? "badge-state--ok" : "badge-state--warn")">
+                                            @o.EstadoPago
+                                        </span>
+                                    </td>
+                                    <td data-label="Total"><strong>@o.TotalFormateado</strong></td>
+                                    <td data-label="Etapa"><span class="@o.Estado.BadgeClass()">@o.Estado.ToDisplayName()</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-xl-4">
+        <section class="panel">
+            <div class="panel__head">
+                <h2 class="panel__title"><i class="fa-solid fa-scale-balanced"></i> Marcas con menor stock</h2>
+            </div>
+            <div class="panel__body">
+                @foreach (var m in Model.MarcasBajas)
+                {
+                    <div class="summary-item">
+                        <span>@m.Marca (@m.Origen)</span>
+                        <strong>@m.StockKilos.ToString("0.#") kg · @m.BolsasDisponibles bolsas</strong>
+                    </div>
+                }
+                <div class="mt-3">
+                    <a asp-page="/Admin/StockCafe/Index" class="btn btn-ghost btn-sm w-100">Ver todo el stock de café</a>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>

@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CafeC.Pages.Admin.Productos;
 
-[Authorize]
+[Authorize(Policy = "AdminOnly")]
 public class IndexModel : PageModel
 {
     private readonly CafeDbContext _db;
@@ -25,6 +25,9 @@ public class IndexModel : PageModel
 
     [BindProperty]
     public string? NuevaCategoriaDescripcion { get; set; }
+
+    [BindProperty]
+    public string NuevaCategoriaIcono { get; set; } = "fa-solid fa-mug-hot";
 
     public IList<Producto> Productos { get; private set; } = new List<Producto>();
     public IList<Categoria> Categorias { get; private set; } = new List<Categoria>();
@@ -57,6 +60,10 @@ public class IndexModel : PageModel
             return RedirectToPage(new { Buscar, CategoriaId });
         }
 
+        var icono = string.IsNullOrWhiteSpace(NuevaCategoriaIcono)
+            ? "fa-solid fa-mug-hot"
+            : NuevaCategoriaIcono.Trim();
+
         _db.Categorias.Add(new Categoria
         {
             Nombre = nombre,
@@ -64,19 +71,65 @@ public class IndexModel : PageModel
             Descripcion = string.IsNullOrWhiteSpace(NuevaCategoriaDescripcion)
                 ? null
                 : NuevaCategoriaDescripcion.Trim(),
-            Icono = "fa-solid fa-mug-hot",
+            Icono = icono,
             Activa = true
         });
 
         await _db.SaveChangesAsync();
         TempData["Success"] = $"Categoría «{nombre}» creada correctamente.";
-        return RedirectToPage();
+        return RedirectToPage(new { Buscar, CategoriaId });
+    }
+
+    public async Task<IActionResult> OnPostAlternarCategoriaAsync(int id)
+    {
+        var categoria = await _db.Categorias.FirstOrDefaultAsync(c => c.Id == id);
+        if (categoria is null)
+        {
+            TempData["Error"] = "La categoría seleccionada no existe.";
+            return RedirectToPage(new { Buscar, CategoriaId });
+        }
+
+        categoria.Activa = !categoria.Activa;
+        await _db.SaveChangesAsync();
+
+        TempData["Success"] = categoria.Activa
+            ? $"Categoría «{categoria.Nombre}» activada en el catálogo."
+            : $"Categoría «{categoria.Nombre}» ocultada del catálogo público.";
+
+        return RedirectToPage(new { Buscar, CategoriaId });
+    }
+
+    public async Task<IActionResult> OnPostEliminarCategoriaAsync(int id)
+    {
+        var categoria = await _db.Categorias
+            .Include(c => c.Productos)
+            .FirstOrDefaultAsync(c => c.Id == id);
+
+        if (categoria is null)
+        {
+            TempData["Error"] = "La categoría seleccionada no existe.";
+            return RedirectToPage(new { Buscar, CategoriaId });
+        }
+
+        if (categoria.Productos.Count > 0)
+        {
+            TempData["Error"] = $"No se puede eliminar «{categoria.Nombre}» porque tiene {categoria.Productos.Count} producto(s) asociado(s).";
+            return RedirectToPage(new { Buscar, CategoriaId });
+        }
+
+        var nombre = categoria.Nombre;
+        _db.Categorias.Remove(categoria);
+        await _db.SaveChangesAsync();
+
+        TempData["Success"] = $"Categoría «{nombre}» eliminada correctamente.";
+        return RedirectToPage(new { Buscar });
     }
 
     private async Task CargarDatosAsync()
     {
         Categorias = await _db.Categorias
             .AsNoTracking()
+            .Include(c => c.Productos)
             .OrderBy(c => c.Nombre)
             .ToListAsync();
 

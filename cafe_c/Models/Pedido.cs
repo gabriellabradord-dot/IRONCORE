@@ -4,42 +4,76 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace CafeC.Models;
 
 /// <summary>
-/// Pedido confirmado por un cliente desde el carrito de la cafetería.
+/// Orden registrada en la cafetería virtual.
+/// El Id y NumeroLlegada son exclusivos del panel de Administrador (nunca visibles al comprador).
 /// </summary>
 public class Pedido
 {
     public int Id { get; set; }
 
-    [Display(Name = "Código de pedido")]
+    public int NumeroLlegada { get; set; }
+
     [Required]
     [StringLength(24)]
     public string Codigo { get; set; } = string.Empty;
 
+    public int? UsuarioId { get; set; }
+    public Usuario? Usuario { get; set; }
+
+    public int? RepartidorId { get; set; }
+    public Repartidor? Repartidor { get; set; }
+
     [Display(Name = "Nombre del cliente")]
-    [Required(ErrorMessage = "Ingresa tu nombre para preparar el pedido.")]
+    [Required(ErrorMessage = "Ingresa tu nombre para preparar la orden.")]
     [StringLength(80, MinimumLength = 3, ErrorMessage = "El nombre debe tener entre 3 y 80 caracteres.")]
     public string NombreCliente { get; set; } = string.Empty;
 
-    [Display(Name = "Mesa o dirección de entrega")]
-    [Required(ErrorMessage = "Indica la mesa o dirección de entrega.")]
-    [StringLength(120, MinimumLength = 2, ErrorMessage = "La ubicación debe tener entre 2 y 120 caracteres.")]
+    [Display(Name = "Teléfono de contacto")]
+    [StringLength(25)]
+    public string? TelefonoContacto { get; set; }
+
+    [Display(Name = "Modalidad de entrega")]
+    public ModalidadEntrega ModalidadEntrega { get; set; } = ModalidadEntrega.Domicilio;
+
+    [Display(Name = "Dirección de entrega")]
+    [Required(ErrorMessage = "Indica la dirección de entrega.")]
+    [StringLength(120, MinimumLength = 2, ErrorMessage = "La dirección debe tener entre 2 y 120 caracteres.")]
     public string MesaODireccion { get; set; } = string.Empty;
 
     [Display(Name = "Método de pago")]
-    [Required(ErrorMessage = "Selecciona un método de pago.")]
+    [Required]
     public MetodoPago MetodoPago { get; set; } = MetodoPago.Efectivo;
 
-    [Display(Name = "Notas adicionales")]
-    [StringLength(300, ErrorMessage = "Las notas no pueden superar los 300 caracteres.")]
-    public string? Notas { get; set; }
+    /// <summary>
+    /// En base de datos: "pago" (cuando paga con tarjeta) o "pago-contra-entrega" (cuando elige efectivo).
+    /// </summary>
+    [Required]
+    [StringLength(30)]
+    public string EstadoPago { get; set; } = "pago-contra-entrega";
 
-    [Display(Name = "Estado del pedido")]
+    public bool PagoConfirmado { get; set; }
+
+    [Display(Name = "Petición especial (máx. 120 caracteres)")]
+    [StringLength(120, ErrorMessage = "La petición especial no puede superar los 120 caracteres.")]
+    public string? PeticionEspecial { get; set; }
+
     public EstadoPedido Estado { get; set; } = EstadoPedido.Pendiente;
 
-    [Display(Name = "Total (COP)")]
+    public decimal SubtotalPanaderiaCop { get; set; }
+    public decimal SubtotalBebidasCop { get; set; }
+    public decimal SubtotalCafeGranoCop { get; set; }
+    public decimal ImpuestoCop { get; set; }
     public decimal TotalCop { get; set; }
 
+    [StringLength(260)]
+    public string? ComprobanteGeneradoRuta { get; set; }
+
+    [StringLength(260)]
+    public string? ComprobanteAnexadoRuta { get; set; }
+
     public DateTime FechaCreacion { get; set; } = DateTime.Now;
+    public DateTime? FechaConfirmacion { get; set; }
+    public DateTime? FechaEnvio { get; set; }
 
     public ICollection<DetallePedido> Detalles { get; set; } = new List<DetallePedido>();
 

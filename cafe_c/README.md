@@ -1,131 +1,64 @@
-# CAFÉCORE · Tienda de Cafetería y Operación en Local (`cafe_c`)
+# CAFÉCORE (`cafe_c`) · Cafetería Virtual
 
-Aplicación web full-stack en español construida con **ASP.NET Core 10 (Razor Pages)**, **Entity Framework Core 10**, **PostgreSQL 16** y **Docker Compose**, con precios en **pesos colombianos (COP)**.
+Backend y tienda virtual de cafetería colombiana con precios en **COP**, validación de peticiones por **Token**, control de **Gastos Mensuales**, **Stock de marcas de café en minúsculas y sin caracteres especiales**, y despacho con **10 deliveries + comprobante PDF**.
 
-Incluye tanto la **tienda pública de cafetería** (catálogo, categorías, detalle de producto y carrito/pedidos) como el **panel de administración** (CRUD de productos/categorías, gestión de pedidos y módulos de equipos, mantenimientos y técnicos).
+## 1. Carpeta `database/` (Separada de C# y lista para DBeaver Community)
 
-> **Advertencia de seguridad (Desarrollo local únicamente):**  
-> El contenedor `cafeteria_sql` usa `POSTGRES_HOST_AUTH_METHOD=trust` (sin contraseña) y los puertos se publican únicamente sobre `${HOST_IP}` (por defecto `127.0.0.1`, nunca `0.0.0.0`). **No usar autenticación `trust` en producción ni exponer este puerto en redes públicas.**
-
----
-
-## 1. Stack Tecnológico
-
-| Capa | Tecnología |
-|---|---|
-| Backend & Web | .NET 10 · ASP.NET Core Razor Pages |
-| ORM | Entity Framework Core 10 + `Npgsql.EntityFrameworkCore.PostgreSQL` |
-| Base de datos | PostgreSQL 16 (`postgres:16-alpine`) en contenedor `cafeteria_sql` |
-| Interfaz | Bootstrap 5 + CSS personalizado CAFÉCORE + Font Awesome 6 |
-| Moneda | Pesos colombianos (`COP`, formato `$ 9.500 COP`) |
-| Contenedores | Docker & Docker Compose |
-| Pruebas | xUnit + `Microsoft.AspNetCore.Mvc.Testing` (`CafeC.Tests`) |
-
----
-
-## 2. Estructura del Proyecto
+Archivo SQLite 3 directo para abrir en **DBeaver Community**:
+`/home/gabriel/Proyectos/IRONCORE/cafe_c/database/cafeteria.sqlite`
 
 ```text
-cafe_c/
-├── Data/
-│   ├── CafeDbContext.cs            # Contexto EF Core para PostgreSQL 16
-│   └── DbSeeder.cs                 # Datos iniciales (categorías, productos COP, equipos)
-├── Migrations/                     # Migraciones EF Core para PostgreSQL
-├── Models/
-│   ├── Categoria.cs                # Categorías del catálogo
-│   ├── Producto.cs                 # Productos con precios en COP y stock
-│   ├── Pedido.cs / DetallePedido.cs# Pedidos generados desde el carrito
-│   ├── Equipo.cs / Mantenimiento.cs / Tecnico.cs
-│   ├── Enums.cs
-│   └── MonedaExtensions.cs         # Formateador oficial COP ($ X.XXX COP)
-├── Pages/
-│   ├── Index.cshtml(.cs)           # Portada pública + resumen operativo
-│   ├── Tienda/                     # Catálogo público (/Tienda, /productos) y Detalle
-│   ├── Carrito/                    # Carrito en sesión, checkout y confirmación
-│   ├── Admin/Productos/            # CRUD protegido de productos y creación de categorías
-│   ├── Admin/Pedidos/              # Gestión de pedidos y cambio de estado
-│   ├── Equipos/ Mantenimientos/ Tecnicos/
-│   └── Account/                    # Login, Registro y Logout
-├── Services/
-│   └── CarritoService.cs           # Manejo de carrito en sesión HTTP
-├── tests/
-│   └── CafeC.Tests/                # Pruebas unitarias y de integración
-├── Dockerfile
-├── docker-compose.yml
-├── init.sql                        # Esquema idempotente + datos iniciales en PostgreSQL
-├── .env / .env.example
-└── README.md
+cafe_c/database/
+├── cafeteria.sqlite                              # Base de datos SQLite 3 lista para DBeaver Community
+├── schema.sql                                    # Esquema consolidado de las 9 tablas
+├── migrate.sh                                    # Script Linux (./database/migrate.sh --fresh)
+├── migrations/
+│   ├── 001_create_categorias_table.sql
+│   ├── 002_create_productos_table.sql            # Items en minúsculas y sin caracteres especiales
+│   ├── 003_create_usuarios_y_tokens_table.sql    # Usuarios y TokensAcceso
+│   ├── 004_create_stock_marcas_cafe_table.sql    # Marcas de café en minúsculas y sin especiales
+│   ├── 005_create_gastos_mensuales_table.sql     # Gastos mensuales operativos en COP
+│   ├── 006_create_repartidores_table.sql         # Flota de 10 deliveries (DEL-01 a DEL-10)
+│   ├── 007_create_pedidos_table.sql              # Flujo Pendiente -> Confirmada -> Enviado
+│   └── 008_create_detalles_pedido_table.sql      # Nombres de items en minúsculas y sin especiales
+└── seeders/
+    ├── 001_categorias_seeder.sql
+    ├── 002_productos_seeder.sql
+    ├── 003_usuarios_y_tokens_seeder.sql
+    ├── 004_stock_marcas_cafe_seeder.sql
+    ├── 005_gastos_mensuales_seeder.sql
+    ├── 006_repartidores_seeder.sql
+    └── 007_pedidos_seeder.sql
 ```
 
----
+## 2. Validación por Token de Admin
 
-## 3. Variables de Entorno y Seguridad de Puertos
+Cada petición es validada por `TokenAccesoMiddleware` contra la tabla `TokensAcceso` (vía header `Authorization: Bearer <token>`, `X-Auth-Token`, query `?token=...` o cookie `CafeCore.Token`).
 
-Archivo `.env` (creado a partir de `.env.example`):
+- **Token Admin inicial:** `tok_admin_cafecore_2026` (usuario `admin` / `12345`)
+- **Token Cliente inicial:** `tok_cliente_camila_2026` (usuario `camila` / `12345`)
 
-```dotenv
-# IP del host donde se publican los puertos (NUNCA usar 0.0.0.0)
-HOST_IP=127.0.0.1
+Si el token pertenece a **Administrador**, habilita acceso a:
+1. **Centro de Órdenes (`/Admin/Pedidos` y `/api/admin/ordenes-pendientes`):**
+   - **Órdenes pendientes:** número de orden, precio COP, pago confirmado, items en minúsculas sin caracteres especiales y cuadro de petición especial (ej. *alergico a las nueces*).
+   - **Próximos a entrega:** asignación de uno de los **10 deliveries**, generando el **comprobante PDF** con el diseño de la página (`¡GRACIAS POR SU COMPRA!` + orden + dirección + tlf repartidor si está paga, o `PAGO CONTRA-ENTREGA , PENDIENTE $ **** COP` si no está paga).
+   - **Órdenes a entregar:** orden confirmada con opción de **anexar el comprobante PDF** y **enviar pedido** mostrando el mensaje de *Pedido enviado*.
+2. **Gastos Mensuales (`/Admin/Gastos` y `/api/admin/gastos-mensuales`)**
+3. **Stock de Marcas de Café (`/Admin/StockCafe` y `/api/admin/stock-cafe`)**
 
-# Puertos locales publicados sobre HOST_IP
-WEB_PORT=5188
-DB_PORT=5432
+## 3. Experiencia separada: comprador vs administrador
 
-# PostgreSQL 16 sin contraseña (autenticación trust SOLO para desarrollo local)
-POSTGRES_USER=cafeteria
-POSTGRES_DB=cafeteria_db
-POSTGRES_HOST_AUTH_METHOD=trust
+- **Administrador:** al iniciar sesión entra directo a su propio layout y dashboard (`/Admin/Index`); no ve la tienda del comprador. En `/Admin/Pedidos` ve el `Id` y el `NumeroLlegada` de cada orden.
+- **Comprador:** portada con carrusel de anuncios y menú hamburguesa de **3 secciones**:
+  1. **Panadería** (`/Panaderia`): carrusel de 5 especiales/combos y formulario por item con sabores, cantidad, comentario (máx. 120) y, solo en panes, **caliente / ambiente**.
+  2. **Bebidas** (`/Bebidas`): tamaño a escala (8/12/16 oz), tipo de leche, azúcar, vainilla y comentario.
+  3. **Café-Grano** (`/CafeGrano`): bolsa de 250 g / 500 g / 1 kg con icono a escala y molienda.
+- Cada formulario tiene **Comprar ya** y **Añadir a la orden**. **La Orden** (`/Orden`) agrupa los items por sección con subtotal, impuesto del 8% y total; el pago en **efectivo** se registra como `pago-contra-entrega` y el pago con **tarjeta** (formulario ficticio con botón *Generar ejemplo*) como `pago`.
 
-ASPNETCORE_ENVIRONMENT=Development
-```
-
----
-
-## 4. Cómo Levantar con Docker Compose
+## 4. Ejecución y Pruebas
 
 ```bash
 cd /home/gabriel/Proyectos/IRONCORE/cafe_c
-cp -n .env.example .env
-dotnet publish CafeC.csproj -c Release -o publish /p:UseAppHost=false
-docker compose up -d --build
-```
-
-Verifica que los servicios estén activos y enlazados solo a `127.0.0.1`:
-
-```bash
-docker compose ps
-ss -tuln | grep -E ':(5188|5432)\b'
-```
-
-### Rutas principales
-- **Portada / Inicio:** `http://127.0.0.1:5188/`
-- **Catálogo de productos (público):** `http://127.0.0.1:5188/Tienda` (o `/productos`)
-- **Carrito de compras (público):** `http://127.0.0.1:5188/Carrito`
-- **Panel Admin de Productos (requiere login):** `http://127.0.0.1:5188/Admin/Productos`
-- **Panel Admin de Pedidos (requiere login):** `http://127.0.0.1:5188/Admin/Pedidos`
-- **Acceso administrador:** usuario **`admin`** · contraseña **`12345`**
-
----
-
-## 5. Conexión Directa a PostgreSQL (`cafeteria_sql`) sin Contraseña
-
-Gracias a `POSTGRES_HOST_AUTH_METHOD=trust` (solo local):
-
-```bash
-docker exec -it cafeteria_sql psql -U cafeteria -d cafeteria_db
-```
-
-O desde tu equipo local (si tienes `psql` instalado):
-
-```bash
-psql -h 127.0.0.1 -p 5432 -U cafeteria -d cafeteria_db
-```
-
----
-
-## 6. Ejecutar Pruebas Automatizadas
-
-```bash
-cd /home/gabriel/Proyectos/IRONCORE/cafe_c
-dotnet test CafeC.slnx --verbosity normal
+dotnet run
+dotnet test CafeC.slnx
 ```

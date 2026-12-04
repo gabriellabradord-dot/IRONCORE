@@ -42,12 +42,13 @@ public class IndexModel : PageModel
             .OrderBy(c => c.Nombre)
             .ToListAsync();
 
-        TotalDisponibles = await _db.Productos.CountAsync(p => p.Disponible);
+        TotalDisponibles = await _db.Productos.CountAsync(p =>
+            p.Disponible && (p.Categoria == null || p.Categoria.Activa));
 
         var query = _db.Productos
             .AsNoTracking()
             .Include(p => p.Categoria)
-            .Where(p => p.Disponible)
+            .Where(p => p.Disponible && (p.Categoria == null || p.Categoria.Activa))
             .AsQueryable();
 
         if (CategoriaId.HasValue && CategoriaId.Value > 0)

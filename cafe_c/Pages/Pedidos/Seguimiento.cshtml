@@ -1,0 +1,111 @@
+@page
+@model CafeC.Pages.Pedidos.SeguimientoModel
+@{
+    ViewData["Title"] = "Seguir Pedido";
+    ViewData["Eyebrow"] = "Consulta en tiempo real · Cafetería Virtual";
+}
+
+<div class="page-head">
+    <div>
+        <h2>Seguimiento de pedidos</h2>
+        <p>Ingresa tu número de orden (por ejemplo <strong>CF-20261203-1001</strong>) para revisar su estado, delivery asignado y comprobante.</p>
+    </div>
+    <div class="page-head__actions">
+        <a asp-page="/Index" class="btn btn-accent">
+            <i class="fa-solid fa-mug-hot"></i> Volver a la carta
+        </a>
+    </div>
+</div>
+
+<form method="get" class="filter-bar">
+    <div class="filter-search">
+        <i class="fa-solid fa-hashtag"></i>
+        <input type="search" name="Codigo" value="@Model.Codigo" class="form-control" placeholder="Escribe el número de orden, ej. CF-20261203-1001" aria-label="Código de pedido" />
+    </div>
+    <button type="submit" class="btn btn-accent"><i class="fa-solid fa-magnifying-glass"></i> Consultar estado</button>
+    @if (!string.IsNullOrWhiteSpace(Model.Codigo))
+    {
+        <a asp-page="/Pedidos/Seguimiento" class="btn btn-ghost" title="Limpiar"><i class="fa-solid fa-xmark"></i></a>
+    }
+</form>
+
+@if (Model.BusquedaRealizada)
+{
+    @if (Model.PedidoConsultado is null)
+    {
+        <div class="panel mb-4">
+            <div class="empty-state">
+                <span class="empty-state__icon"><i class="fa-solid fa-receipt"></i></span>
+                <h3>No encontramos ese número de orden</h3>
+                <p>Verifica que el código esté bien escrito (ejemplo: <strong>CF-20261203-1001</strong>).</p>
+            </div>
+        </div>
+    }
+    else
+    {
+        var p = Model.PedidoConsultado;
+        <section class="panel mb-4">
+            <div class="panel__head">
+                <h2 class="panel__title">
+                    <i class="fa-solid fa-mug-hot"></i>
+                    <span>Orden @p.Codigo<small>Registrada el @p.FechaCreacion.ToString("dd/MM/yyyy HH:mm")</small></span>
+                </h2>
+                <span class="@p.Estado.BadgeClass()">@p.Estado.ToDisplayName()</span>
+            </div>
+            <div class="panel__body">
+                <div class="row g-4">
+                    <div class="col-md-5">
+                        <div class="summary-item"><span>Cliente</span><strong>@p.NombreCliente</strong></div>
+                        <div class="summary-item"><span>Dirección</span><strong>@p.MesaODireccion</strong></div>
+                        <div class="summary-item">
+                            <span>Pago</span>
+                            <strong>@(p.PagoConfirmado ? "Pago confirmado" : $"Pago contra-entrega · Pendiente {p.TotalFormateado}")</strong>
+                        </div>
+                        @if (p.Repartidor is not null)
+                        {
+                            <div class="summary-item"><span>Delivery</span><strong>@p.Repartidor.Nombre (Tlf: @p.Repartidor.Telefono)</strong></div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(p.PeticionEspecial))
+                        {
+                            <div class="summary-item"><span>Petición especial</span><strong>@p.PeticionEspecial</strong></div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(p.ComprobanteAnexadoRuta))
+                        {
+                            <div class="summary-item">
+                                <span>Comprobante</span>
+                                <a href="@p.ComprobanteAnexadoRuta" target="_blank" class="btn btn-ghost btn-sm"><i class="fa-solid fa-file-pdf"></i> Ver PDF</a>
+                            </div>
+                        }
+                        <div class="summary-item mt-2">
+                            <span>Total</span>
+                            <span class="price-tag">@p.TotalFormateado</span>
+                        </div>
+                    </div>
+                    <div class="col-md-7">
+                        <div class="table-wrap">
+                            <table class="gc-table table-cards">
+                                <thead>
+                                    <tr>
+                                        <th>Item (minúsculas)</th>
+                                        <th>Cantidad</th>
+                                        <th class="text-end">Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var d in p.Detalles)
+                                    {
+                                        <tr>
+                                            <td data-label="Item"><strong>@d.NombreProducto</strong></td>
+                                            <td data-label="Cantidad">@d.Cantidad</td>
+                                            <td class="text-end" data-label="Subtotal">@d.SubtotalFormateado</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    }
+}

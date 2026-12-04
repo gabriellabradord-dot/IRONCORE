@@ -5,9 +5,13 @@ namespace CafeC.Services;
 
 public sealed class CarritoItem
 {
+    public string LineaId { get; set; } = Guid.NewGuid().ToString("N")[..10];
     public int ProductoId { get; set; }
+    public string Seccion { get; set; } = "bebidas";
     public string Nombre { get; set; } = string.Empty;
     public string Categoria { get; set; } = string.Empty;
+    public string? Configuracion { get; set; }
+    public string? ComentarioItem { get; set; }
     public decimal PrecioUnitarioCop { get; set; }
     public int Cantidad { get; set; }
     public int StockDisponible { get; set; }
@@ -19,11 +23,13 @@ public sealed class CarritoItem
 }
 
 /// <summary>
-/// Gestiona el carrito de compras en la sesión HTTP del visitante.
+/// Gestiona "La Orden" del comprador en sesión HTTP, agrupando por las 3 secciones
+/// (panaderia, bebidas, cafe-grano) y calculando subtotales más impuesto (8%).
 /// </summary>
 public class CarritoService
 {
-    public const string SessionKey = "CafeCore.Carrito.Items";
+    public const string SessionKey = "CafeCore.Orden.Items";
+    public const decimal TasaImpuesto = 0.08m;
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -50,11 +56,33 @@ public class CarritoService
         return JsonSerializer.Deserialize<List<CarritoItem>>(json, JsonOptions) ?? new List<CarritoItem>();
     }
 
+    public List<CarritoItem> ObtenerPorSeccion(string seccion) =>
+        ObtenerItems()
+            .Where(i => string.Equals(i.Seccion, seccion, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
     public int ContarUnidades() => ObtenerItems().Sum(i => i.Cantidad);
+
+    public decimal CalcularSubtotalSeccionCop(string seccion) =>
+        ObtenerPorSeccion(seccion).Sum(i => i.SubtotalCop);
 
     public decimal CalcularTotalCop() => ObtenerItems().Sum(i => i.SubtotalCop);
 
-    public (bool Agregado, string Mensaje) Agregar(Producto producto, int cantidad = 1)
+    public decimal CalcularImpuestoCop() =>
+        Math.Round(CalcularTotalCop() * TasaImpuesto, 0, MidpointRounding.AwayFromZero);
+
+    public decimal CalcularTotalConImpuestoCop() =>
+        CalcularTotalCop() + CalcularImpuestoCop();
+
+    public (bool Agregado, string Mensaje) Agregar(Producto producto, int cantidad = 1) =>
+        AgregarPersonalizado(producto, cantidad, 0m, null, null);
+
+    public (bool Agregado, string Mensaje) AgregarPersonalizado(
+        Producto producto,
+        int cantidad,
+        decimal recargoUnitarioCop,
+        string? configuracion,
+        string? comentarioItem)
     {
         if (!producto.Disponible || producto.Stock <= 0)
         {
@@ -62,63 +90,93 @@ public class CarritoService
         }
 
         var cantidadSolicitada = Math.Max(1, cantidad);
+        var configLimpia = string.IsNullOrWhiteSpace(configuracion) ? null : configuracion.Trim();
+        var comentarioLimpio = string.IsNullOrWhiteSpace(comentarioItem)
+            ? null
+            : comentarioItem.Trim();
+
+        if (comentarioLimpio is not null && comentarioLimpio.Length > 120)
+        {
+            comentarioLimpio = comentarioLimpio[..120];
+        }
+
+        var precioUnitarioFinal = Math.Max(500m, producto.PrecioCop + recargoUnitarioCop);
+        var seccion = string.IsNullOrWhiteSpace(producto.Seccion) ? "bebidas" : producto.Seccion.ToLowerInvariant();
+
         var items = ObtenerItems();
-        var existente = items.FirstOrDefault(i => i.ProductoId == producto.Id);
+        var totalMismoProductoEnOrden = items
+            .Where(i => i.ProductoId == producto.Id)
+            .Sum(i => i.Cantidad);
+
+        var cupoRestante = producto.Stock - totalMismoProductoEnOrden;
+        if (cupoRestante <= 0)
+        {
+            return (false, $"Ya alcanzaste el stock disponible ({producto.Stock} uds) de «{producto.Nombre}» en tu orden.");
+        }
+
+        var cantidadFinal = Math.Min(cantidadSolicitada, cupoRestante);
+
+        var existente = items.FirstOrDefault(i =>
+            i.ProductoId == producto.Id &&
+            string.Equals(i.Configuracion, configLimpia, StringComparison.Ordinal) &&
+            string.Equals(i.ComentarioItem, comentarioLimpio, StringComparison.Ordinal) &&
+            i.PrecioUnitarioCop == precioUnitarioFinal);
 
         if (existente is null)
         {
-            var cantidadFinal = Math.Min(cantidadSolicitada, producto.Stock);
             items.Add(new CarritoItem
             {
+                LineaId = Guid.NewGuid().ToString("N")[..10],
                 ProductoId = producto.Id,
-                Nombre = producto.Nombre,
-                Categoria = producto.Categoria?.Nombre ?? "Cafetería",
-                PrecioUnitarioCop = producto.PrecioCop,
+                Seccion = seccion,
+                Nombre = TextoNormalizador.NormalizarMinusculasSinEspeciales(producto.Nombre),
+                Categoria = producto.Categoria?.Nombre ?? seccion,
+                Configuracion = configLimpia,
+                ComentarioItem = comentarioLimpio,
+                PrecioUnitarioCop = precioUnitarioFinal,
                 Cantidad = cantidadFinal,
                 StockDisponible = producto.Stock,
                 ImagenUrl = producto.ImagenUrlOrDefault
             });
-            GuardarItems(items);
-
-            if (cantidadFinal < cantidadSolicitada)
-            {
-                return (true, $"Se agregaron {cantidadFinal} unidades de «{producto.Nombre}» (límite de stock disponible).");
-            }
-
-            return (true, $"«{producto.Nombre}» se agregó al carrito.");
+        }
+        else
+        {
+            existente.Cantidad += cantidadFinal;
+            existente.StockDisponible = producto.Stock;
         }
 
-        var nuevaCantidad = Math.Min(existente.Cantidad + cantidadSolicitada, producto.Stock);
-        existente.Cantidad = nuevaCantidad;
-        existente.PrecioUnitarioCop = producto.PrecioCop;
-        existente.StockDisponible = producto.Stock;
-        existente.Nombre = producto.Nombre;
-        existente.ImagenUrl = producto.ImagenUrlOrDefault;
         GuardarItems(items);
-
-        return (true, $"Carrito actualizado: {nuevaCantidad} × «{producto.Nombre}».");
+        return (true, $"Se añadió {cantidadFinal} × «{producto.Nombre}» a tu orden.");
     }
 
     public void ActualizarCantidad(int productoId, int cantidad)
     {
         var items = ObtenerItems();
         var existente = items.FirstOrDefault(i => i.ProductoId == productoId);
-        if (existente is null)
-        {
-            return;
-        }
+        if (existente is null) return;
+        ActualizarInterno(items, existente, cantidad);
+    }
 
+    public void ActualizarCantidadLinea(string lineaId, int cantidad)
+    {
+        var items = ObtenerItems();
+        var existente = items.FirstOrDefault(i => i.LineaId == lineaId);
+        if (existente is null) return;
+        ActualizarInterno(items, existente, cantidad);
+    }
+
+    private void ActualizarInterno(List<CarritoItem> items, CarritoItem item, int cantidad)
+    {
         if (cantidad <= 0)
         {
-            items.Remove(existente);
+            items.Remove(item);
         }
         else
         {
-            existente.Cantidad = existente.StockDisponible > 0
-                ? Math.Min(cantidad, existente.StockDisponible)
+            item.Cantidad = item.StockDisponible > 0
+                ? Math.Min(cantidad, item.StockDisponible)
                 : cantidad;
         }
-
         GuardarItems(items);
     }
 
@@ -126,6 +184,13 @@ public class CarritoService
     {
         var items = ObtenerItems();
         items.RemoveAll(i => i.ProductoId == productoId);
+        GuardarItems(items);
+    }
+
+    public void EliminarLinea(string lineaId)
+    {
+        var items = ObtenerItems();
+        items.RemoveAll(i => i.LineaId == lineaId);
         GuardarItems(items);
     }
 
@@ -138,11 +203,6 @@ public class CarritoService
     private void GuardarItems(List<CarritoItem> items)
     {
         var session = _httpContextAccessor.HttpContext?.Session;
-        if (session is null)
-        {
-            return;
-        }
-
-        session.SetString(SessionKey, JsonSerializer.Serialize(items, JsonOptions));
+        session?.SetString(SessionKey, JsonSerializer.Serialize(items, JsonOptions));
     }
 }

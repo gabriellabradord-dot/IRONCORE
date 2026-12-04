@@ -8,7 +8,7 @@
 <div class="page-head">
     <div>
         <h2>Gestión de productos y categorías</h2>
-        <p>Crea, edita o elimina productos de la carta con precios en pesos colombianos (COP) y controla el stock.</p>
+        <p>Administra la carta de la cafetería virtual en COP, controla el inventario y organiza las categorías.</p>
     </div>
     <div class="page-head__actions">
         <a asp-page="/Admin/Pedidos/Index" class="btn btn-ghost">
@@ -28,7 +28,7 @@
         </div>
         <p class="stat-card__value">@Model.TotalProductos</p>
         <span class="stat-card__label">Total productos</span>
-        <div class="stat-card__foot"><i class="fa-solid fa-tags"></i> Registrados en PostgreSQL</div>
+        <div class="stat-card__foot"><i class="fa-solid fa-tags"></i> Registrados en SQLite</div>
     </article>
 
     <article class="stat-card stat-card--neon">
@@ -174,6 +174,17 @@
                         <input asp-for="NuevaCategoriaNombre" class="form-control" placeholder="Ej. Métodos Filtrados" maxlength="60" />
                     </div>
                     <div class="mb-3">
+                        <label asp-for="NuevaCategoriaIcono" class="form-label">Icono</label>
+                        <select asp-for="NuevaCategoriaIcono" class="form-select">
+                            <option value="fa-solid fa-mug-hot">Taza caliente</option>
+                            <option value="fa-solid fa-glass-water">Bebida fría</option>
+                            <option value="fa-solid fa-bread-slice">Panadería</option>
+                            <option value="fa-solid fa-cake-candles">Postres y repostería</option>
+                            <option value="fa-solid fa-bag-shopping">Café en grano / accesorios</option>
+                            <option value="fa-solid fa-seedling">Especiales / orgánicos</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
                         <label asp-for="NuevaCategoriaDescripcion" class="form-label">Descripción breve</label>
                         <input asp-for="NuevaCategoriaDescripcion" class="form-control" placeholder="Opcional" maxlength="220" />
                     </div>
@@ -186,14 +197,36 @@
 
         <section class="panel">
             <div class="panel__head">
-                <h2 class="panel__title"><i class="fa-solid fa-layer-group"></i> Categorías activas</h2>
+                <h2 class="panel__title"><i class="fa-solid fa-layer-group"></i> Categorías (@Model.Categorias.Count)</h2>
             </div>
             <div class="panel__body">
                 @foreach (var cat in Model.Categorias)
                 {
-                    <div class="summary-item">
-                        <span><i class="@cat.Icono me-1"></i> @cat.Nombre</span>
-                        <strong>/@cat.Slug</strong>
+                    <div class="summary-item align-items-center">
+                        <div>
+                            <span><i class="@cat.Icono me-1"></i> @cat.Nombre (@cat.Productos.Count)</span>
+                            @if (!cat.Activa)
+                            {
+                                <span class="cell-sub">Oculta en catálogo</span>
+                            }
+                        </div>
+                        <div class="d-inline-flex gap-1">
+                            <form method="post" asp-page-handler="AlternarCategoria" class="m-0">
+                                <input type="hidden" name="id" value="@cat.Id" />
+                                <button type="submit" class="btn-icon" title="@(cat.Activa ? "Ocultar categoría" : "Activar categoría")">
+                                    <i class="fa-solid @(cat.Activa ? "fa-eye-slash" : "fa-eye")"></i>
+                                </button>
+                            </form>
+                            @if (cat.Productos.Count == 0)
+                            {
+                                <form method="post" asp-page-handler="EliminarCategoria" class="m-0">
+                                    <input type="hidden" name="id" value="@cat.Id" />
+                                    <button type="submit" class="btn-icon btn-icon--danger" title="Eliminar categoría vacía">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </form>
+                            }
+                        </div>
                     </div>
                 }
             </div>

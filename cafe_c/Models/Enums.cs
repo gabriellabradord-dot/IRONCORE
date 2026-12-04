@@ -4,54 +4,51 @@ using System.Reflection;
 namespace CafeC.Models;
 
 /// <summary>
-/// Estado operativo de un equipo de la cafetería.
+/// Rol del usuario y de su token de acceso dentro de la cafetería virtual.
 /// </summary>
-public enum EstadoEquipo
+public enum RolUsuario
 {
-    [Display(Name = "Operativo")]
-    Operativo = 0,
+    [Display(Name = "Cliente")]
+    Cliente = 0,
 
-    [Display(Name = "En Mantenimiento")]
-    EnMantenimiento = 1,
-
-    [Display(Name = "Fuera de Servicio")]
-    FueraDeServicio = 2
+    [Display(Name = "Administrador")]
+    Administrador = 1
 }
 
 /// <summary>
-/// Clasificación del mantenimiento realizado a un equipo.
+/// Modalidad de entrega del pedido en la cafetería virtual.
 /// </summary>
-public enum TipoMantenimiento
+public enum ModalidadEntrega
 {
-    [Display(Name = "Preventivo")]
-    Preventivo = 0,
+    [Display(Name = "Consumo en mesa")]
+    EnMesa = 0,
 
-    [Display(Name = "Correctivo")]
-    Correctivo = 1,
+    [Display(Name = "Para llevar (recoger en barra)")]
+    ParaLlevar = 1,
 
-    [Display(Name = "Inspección")]
-    Inspeccion = 2,
-
-    [Display(Name = "Calibración")]
-    Calibracion = 3
+    [Display(Name = "Domicilio")]
+    Domicilio = 2
 }
 
 /// <summary>
-/// Estado de un pedido realizado en la tienda.
+/// Estado del ciclo de vida de una orden en la cafetería virtual.
 /// </summary>
 public enum EstadoPedido
 {
-    [Display(Name = "Pendiente")]
+    [Display(Name = "Orden Pendiente")]
     Pendiente = 0,
 
-    [Display(Name = "En Preparación")]
-    EnPreparacion = 1,
+    [Display(Name = "Confirmada")]
+    Confirmada = 1,
+
+    [Display(Name = "Pedido Enviado")]
+    Enviado = 2,
 
     [Display(Name = "Entregado")]
-    Entregado = 2,
+    Entregado = 3,
 
     [Display(Name = "Cancelado")]
-    Cancelado = 3
+    Cancelado = 4
 }
 
 /// <summary>
@@ -59,7 +56,7 @@ public enum EstadoPedido
 /// </summary>
 public enum MetodoPago
 {
-    [Display(Name = "Efectivo en caja")]
+    [Display(Name = "Efectivo (contra-entrega)")]
     Efectivo = 0,
 
     [Display(Name = "Nequi / Daviplata")]
@@ -69,9 +66,35 @@ public enum MetodoPago
     Tarjeta = 2
 }
 
+/// <summary>
+/// Rubros de gastos mensuales operativos de la cafetería virtual.
+/// </summary>
+public enum CategoriaGasto
+{
+    [Display(Name = "Materia prima e insumos")]
+    MateriaPrima = 0,
+
+    [Display(Name = "Empaques y vasos")]
+    Empaques = 1,
+
+    [Display(Name = "Logística y deliveries")]
+    LogisticaDelivery = 2,
+
+    [Display(Name = "Servicios e internet")]
+    Servicios = 3,
+
+    [Display(Name = "Nómina y baristas")]
+    Nomina = 4,
+
+    [Display(Name = "Marketing digital")]
+    Marketing = 5,
+
+    [Display(Name = "Otros gastos")]
+    Otros = 6
+}
+
 public static class EnumDisplayExtensions
 {
-    /// <summary>Obtiene el nombre visible definido con [Display(Name = "...")].</summary>
     public static string ToDisplayName(this Enum value)
     {
         var member = value.GetType().GetMember(value.ToString()).FirstOrDefault();
@@ -80,45 +103,13 @@ public static class EnumDisplayExtensions
     }
 }
 
-public static class EstadoEquipoExtensions
-{
-    /// <summary>Clase de Bootstrap usada por los badges de estado.</summary>
-    public static string BadgeClass(this EstadoEquipo estado) => estado switch
-    {
-        EstadoEquipo.Operativo => "badge-state badge-state--ok",
-        EstadoEquipo.EnMantenimiento => "badge-state badge-state--warn",
-        EstadoEquipo.FueraDeServicio => "badge-state badge-state--danger",
-        _ => "badge-state"
-    };
-
-    /// <summary>Icono FontAwesome asociado al estado.</summary>
-    public static string IconClass(this EstadoEquipo estado) => estado switch
-    {
-        EstadoEquipo.Operativo => "fa-solid fa-circle-check",
-        EstadoEquipo.EnMantenimiento => "fa-solid fa-screwdriver-wrench",
-        EstadoEquipo.FueraDeServicio => "fa-solid fa-triangle-exclamation",
-        _ => "fa-solid fa-circle-info"
-    };
-}
-
-public static class TipoMantenimientoExtensions
-{
-    public static string BadgeClass(this TipoMantenimiento tipo) => tipo switch
-    {
-        TipoMantenimiento.Preventivo => "type-badge type-badge--preventivo",
-        TipoMantenimiento.Correctivo => "type-badge type-badge--correctivo",
-        TipoMantenimiento.Inspeccion => "type-badge type-badge--inspeccion",
-        TipoMantenimiento.Calibracion => "type-badge type-badge--calibracion",
-        _ => "type-badge"
-    };
-}
-
 public static class EstadoPedidoExtensions
 {
     public static string BadgeClass(this EstadoPedido estado) => estado switch
     {
         EstadoPedido.Pendiente => "badge-state badge-state--warn",
-        EstadoPedido.EnPreparacion => "type-badge type-badge--calibracion",
+        EstadoPedido.Confirmada => "type-badge type-badge--calibracion",
+        EstadoPedido.Enviado => "badge-state badge-state--ok",
         EstadoPedido.Entregado => "badge-state badge-state--ok",
         EstadoPedido.Cancelado => "badge-state badge-state--danger",
         _ => "badge-state"

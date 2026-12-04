@@ -1,5 +1,7 @@
+using System.Text;
 using CafeC.Data;
 using CafeC.Models;
+using CafeC.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -7,59 +9,246 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CafeC.Pages.Admin.Pedidos;
 
-[Authorize]
+[Authorize(Policy = "AdminOnly")]
 public class IndexModel : PageModel
 {
     private readonly CafeDbContext _db;
+    private readonly ComprobantePdfService _pdfService;
+    private readonly IWebHostEnvironment _env;
 
-    public IndexModel(CafeDbContext db) => _db = db;
+    public IndexModel(CafeDbContext db, ComprobantePdfService pdfService, IWebHostEnvironment env)
+    {
+        _db = db;
+        _pdfService = pdfService;
+        _env = env;
+    }
 
-    [BindProperty(SupportsGet = true)]
-    public EstadoPedido? Estado { get; set; }
+    public IList<Pedido> OrdenesPendientes { get; private set; } = new List<Pedido>();
+    public IList<Pedido> ProximosAEntrega { get; private set; } = new List<Pedido>();
+    public IList<Pedido> OrdenesAEntregar { get; private set; } = new List<Pedido>();
+    public IList<Pedido> OrdenesEnviadas { get; private set; } = new List<Pedido>();
+    public IList<Repartidor> Repartidores { get; private set; } = new List<Repartidor>();
 
-    public IList<Pedido> Pedidos { get; private set; } = new List<Pedido>();
-    public int TotalPedidos { get; private set; }
-    public int Pendientes { get; private set; }
     public decimal VentasTotalesCop { get; private set; }
 
     public async Task OnGetAsync()
     {
-        TotalPedidos = await _db.Pedidos.CountAsync();
-        Pendientes = await _db.Pedidos.CountAsync(p =>
-            p.Estado == EstadoPedido.Pendiente || p.Estado == EstadoPedido.EnPreparacion);
-        VentasTotalesCop = await _db.Pedidos
-            .Where(p => p.Estado != EstadoPedido.Cancelado)
-            .SumAsync(p => (decimal?)p.TotalCop) ?? 0m;
-
-        var query = _db.Pedidos
+        var todos = await _db.Pedidos
             .AsNoTracking()
             .Include(p => p.Detalles)
-            .AsQueryable();
-
-        if (Estado.HasValue)
-        {
-            query = query.Where(p => p.Estado == Estado.Value);
-        }
-
-        Pedidos = await query
+            .Include(p => p.Repartidor)
             .OrderByDescending(p => p.FechaCreacion)
             .ThenByDescending(p => p.Id)
             .ToListAsync();
+
+        OrdenesPendientes = todos
+            .Where(p => p.Estado == EstadoPedido.Pendiente)
+            .OrderBy(p => p.NumeroLlegada)
+            .ToList();
+
+        ProximosAEntrega = todos
+            .Where(p => p.Estado == EstadoPedido.Confirmada && p.RepartidorId is null)
+            .OrderBy(p => p.NumeroLlegada)
+            .ToList();
+
+        OrdenesAEntregar = todos
+            .Where(p => p.Estado == EstadoPedido.Confirmada && p.RepartidorId is not null)
+            .OrderBy(p => p.NumeroLlegada)
+            .ToList();
+
+        OrdenesEnviadas = todos
+            .Where(p => p.Estado == EstadoPedido.Enviado || p.Estado == EstadoPedido.Entregado)
+            .Take(20)
+            .ToList();
+
+        Repartidores = await _db.Repartidores
+            .AsNoTracking()
+            .Where(r => r.Disponible)
+            .OrderBy(r => r.Id)
+            .ToListAsync();
+
+        VentasTotalesCop = todos
+            .Where(p => p.Estado != EstadoPedido.Cancelado)
+            .Sum(p => p.TotalCop);
     }
 
-    public async Task<IActionResult> OnPostCambiarEstadoAsync(int pedidoId, EstadoPedido nuevoEstado)
+    /// <summary>
+    /// Etapa 1 -> Etapa 2: Confirma una orden pendiente (guardando pago confirmado y petición especial)
+    /// y la envía a "Próximos a entrega".
+    /// </summary>
+    public async Task<IActionResult> OnPostConfirmarOrdenAsync(
+        int pedidoId,
+        bool pagoConfirmado,
+        string? peticionEspecial)
     {
         var pedido = await _db.Pedidos.FirstOrDefaultAsync(p => p.Id == pedidoId);
-        if (pedido is null)
+        if (pedido is null || pedido.Estado != EstadoPedido.Pendiente)
         {
-            TempData["Error"] = "No encontramos el pedido solicitado.";
-            return RedirectToPage(new { Estado });
+            TempData["Error"] = "La orden seleccionada no existe o ya fue procesada.";
+            return RedirectToPage();
         }
 
-        pedido.Estado = nuevoEstado;
+        pedido.PagoConfirmado = pagoConfirmado;
+        pedido.EstadoPago = pagoConfirmado ? "pago" : "pago-contra-entrega";
+        pedido.PeticionEspecial = string.IsNullOrWhiteSpace(peticionEspecial)
+            ? null
+            : (peticionEspecial.Trim().Length > 120 ? peticionEspecial.Trim()[..120] : peticionEspecial.Trim());
+        pedido.Estado = EstadoPedido.Confirmada;
+        pedido.FechaConfirmacion = DateTime.Now;
+
         await _db.SaveChangesAsync();
 
-        TempData["Success"] = $"Estado del pedido {pedido.Codigo} actualizado a «{nuevoEstado.ToDisplayName()}».";
-        return RedirectToPage(new { Estado });
+        TempData["Success"] = $"Orden {pedido.Codigo} confirmada y enviada a «Próximos a entrega». Asigna ahora uno de los 10 deliveries.";
+        return RedirectToPage();
+    }
+
+    /// <summary>
+    /// Etapa 2 -> Etapa 3: Asigna uno de los 10 deliveries al pedido confirmado,
+    /// genera el comprobante PDF con el diseño de la página y pasa la orden a "Órdenes a entregar".
+    /// </summary>
+    public async Task<IActionResult> OnPostAsignarDeliveryAsync(int pedidoId, int repartidorId)
+    {
+        var pedido = await _db.Pedidos
+            .Include(p => p.Detalles)
+            .FirstOrDefaultAsync(p => p.Id == pedidoId);
+
+        if (pedido is null || pedido.Estado != EstadoPedido.Confirmada)
+        {
+            TempData["Error"] = "Solo se puede asignar delivery a una orden confirmada.";
+            return RedirectToPage();
+        }
+
+        var repartidor = await _db.Repartidores.FirstOrDefaultAsync(r => r.Id == repartidorId && r.Disponible);
+        if (repartidor is null)
+        {
+            TempData["Error"] = "Selecciona uno de los 10 deliveries disponibles.";
+            return RedirectToPage();
+        }
+
+        pedido.RepartidorId = repartidor.Id;
+        var rutaPdf = await _pdfService.GuardarComprobanteGeneradoAsync(pedido, repartidor);
+        pedido.ComprobanteGeneradoRuta = rutaPdf;
+
+        await _db.SaveChangesAsync();
+
+        TempData["Success"] =
+            $"Delivery {repartidor.Codigo} ({repartidor.Nombre} · Tlf {repartidor.Telefono}) asignado a {pedido.Codigo}. " +
+            "Comprobante PDF generado; descárgalo y anéxalo en «Órdenes a entregar».";
+        return RedirectToPage();
+    }
+
+    /// <summary>
+    /// Descarga directa del comprobante PDF generado al asignar el delivery.
+    /// </summary>
+    public async Task<IActionResult> OnGetDescargarPdfAsync(int pedidoId)
+    {
+        var pedido = await _db.Pedidos
+            .AsNoTracking()
+            .Include(p => p.Detalles)
+            .Include(p => p.Repartidor)
+            .FirstOrDefaultAsync(p => p.Id == pedidoId);
+
+        if (pedido is null || pedido.Repartidor is null)
+        {
+            return NotFound();
+        }
+
+        var bytes = _pdfService.GenerarPdfBytes(pedido, pedido.Repartidor);
+        return File(bytes, "application/pdf", $"comprobante-{pedido.Codigo}.pdf");
+    }
+
+    /// <summary>
+    /// Etapa 3 -> Final: En "Órdenes a entregar", recibe el comprobante PDF anexado y envía el pedido
+    /// mostrando el mensaje de "Pedido enviado".
+    /// </summary>
+    public async Task<IActionResult> OnPostAnexarYEnviarAsync(int pedidoId, IFormFile? archivoComprobante)
+    {
+        var pedido = await _db.Pedidos
+            .Include(p => p.Repartidor)
+            .FirstOrDefaultAsync(p => p.Id == pedidoId);
+
+        if (pedido is null || pedido.Estado != EstadoPedido.Confirmada || pedido.RepartidorId is null)
+        {
+            TempData["Error"] = "La orden debe estar confirmada y tener un delivery asignado antes de enviarse.";
+            return RedirectToPage();
+        }
+
+        if (archivoComprobante is null || archivoComprobante.Length == 0)
+        {
+            TempData["Error"] = "Debes anexar el comprobante en PDF antes de enviar el pedido.";
+            return RedirectToPage();
+        }
+
+        var ext = Path.GetExtension(archivoComprobante.FileName);
+        if (!string.Equals(ext, ".pdf", StringComparison.OrdinalIgnoreCase))
+        {
+            TempData["Error"] = "El archivo anexado debe ser un documento PDF (.pdf).";
+            return RedirectToPage();
+        }
+
+        using var ms = new MemoryStream();
+        await archivoComprobante.CopyToAsync(ms);
+        var contenido = ms.ToArray();
+
+        if (contenido.Length < 5 || Encoding.ASCII.GetString(contenido, 0, 5) != "%PDF-")
+        {
+            TempData["Error"] = "El archivo seleccionado no tiene un encabezado PDF válido.";
+            return RedirectToPage();
+        }
+
+        var carpetaAnexos = Path.Combine(_env.WebRootPath, "comprobantes", "anexados");
+        Directory.CreateDirectory(carpetaAnexos);
+
+        var nombreAnexo = $"anexo-{pedido.Codigo}-{DateTime.Now:HHmmss}.pdf";
+        var rutaFisica = Path.Combine(carpetaAnexos, nombreAnexo);
+        await System.IO.File.WriteAllBytesAsync(rutaFisica, contenido);
+
+        pedido.ComprobanteAnexadoRuta = $"/comprobantes/anexados/{nombreAnexo}";
+        pedido.Estado = EstadoPedido.Enviado;
+        pedido.FechaEnvio = DateTime.Now;
+
+        await _db.SaveChangesAsync();
+
+        TempData["Success"] = $"¡Pedido enviado! La orden {pedido.Codigo} fue despachada con su comprobante PDF anexado.";
+        return RedirectToPage();
+    }
+
+    /// <summary>
+    /// Cancela una orden y devuelve las unidades al stock de productos.
+    /// </summary>
+    public async Task<IActionResult> OnPostCancelarOrdenAsync(int pedidoId)
+    {
+        var pedido = await _db.Pedidos
+            .Include(p => p.Detalles)
+            .FirstOrDefaultAsync(p => p.Id == pedidoId);
+
+        if (pedido is null || pedido.Estado == EstadoPedido.Cancelado)
+        {
+            return RedirectToPage();
+        }
+
+        var ids = pedido.Detalles
+            .Where(d => d.ProductoId.HasValue)
+            .Select(d => d.ProductoId!.Value)
+            .Distinct()
+            .ToList();
+
+        var productos = await _db.Productos
+            .Where(p => ids.Contains(p.Id))
+            .ToDictionaryAsync(p => p.Id);
+
+        foreach (var d in pedido.Detalles)
+        {
+            if (d.ProductoId.HasValue && productos.TryGetValue(d.ProductoId.Value, out var prod))
+            {
+                prod.Stock += d.Cantidad;
+            }
+        }
+
+        pedido.Estado = EstadoPedido.Cancelado;
+        await _db.SaveChangesAsync();
+
+        TempData["Success"] = $"Orden {pedido.Codigo} cancelada y stock restaurado.";
+        return RedirectToPage();
     }
 }

@@ -1,0 +1,107 @@
+@page
+@model CafeC.Pages.Orden.ConfirmacionModel
+@{
+    ViewData["Title"] = "Orden confirmada";
+    ViewData["Eyebrow"] = "Gracias por tu compra · Cafetería Virtual";
+
+    var secciones = new[] { "panaderia", "bebidas", "cafe-grano" };
+    string NombreSeccion(string seccion) => seccion switch
+    {
+        "panaderia" => "Panadería",
+        "bebidas" => "Bebidas",
+        _ => "Café-Grano"
+    };
+    var esPago = string.Equals(Model.Pedido.EstadoPago, "pago", StringComparison.OrdinalIgnoreCase);
+}
+
+<div class="order-confirmed">
+    <span class="order-confirmed__icon"><i class="fa-solid fa-circle-check"></i></span>
+    <span class="hero__tag"><i class="fa-solid fa-mug-hot"></i> Orden recibida</span>
+    <h2>¡Gracias por tu compra!</h2>
+    <p>Tu orden <strong>@Model.Pedido.Codigo</strong> quedó registrada y ya está en la cola de preparación de la cafetería.</p>
+
+    <div class="order-confirmed__meta">
+        <span><i class="fa-solid fa-receipt"></i> @Model.Pedido.Codigo</span>
+        <span><i class="fa-solid fa-credit-card"></i> @(esPago ? "Pago con tarjeta" : "Pago contra-entrega")</span>
+        <span><i class="fa-solid fa-motorcycle"></i> @Model.Pedido.ModalidadEntrega.ToDisplayName()</span>
+    </div>
+</div>
+
+<div class="order-layout">
+    <div class="order-main">
+        @foreach (var seccion in secciones)
+        {
+            var items = Model.Pedido.Detalles.Where(d => d.Seccion == seccion).ToList();
+            if (items.Count == 0)
+            {
+                continue;
+            }
+
+            <section class="panel order-section">
+                <div class="panel__head">
+                    <h2 class="panel__title"><i class="fa-solid fa-utensils"></i><span>@NombreSeccion(seccion) <small>@items.Sum(i => i.Cantidad) unidades</small></span></h2>
+                    <span class="price-tag">@items.Sum(i => i.SubtotalCop).ToCop()</span>
+                </div>
+                <div class="panel__body panel__body--flush">
+                    @foreach (var item in items)
+                    {
+                        <article class="order-line">
+                            <div class="order-line__info">
+                                <strong>@item.NombreProducto</strong>
+                                @if (!string.IsNullOrWhiteSpace(item.Configuracion))
+                                {
+                                    <span class="order-line__config">@item.Configuracion</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(item.ComentarioItem))
+                                {
+                                    <span class="order-line__comment"><i class="fa-solid fa-note-sticky"></i> @item.ComentarioItem</span>
+                                }
+                            </div>
+                            <div class="order-line__price">
+                                <strong>@item.PrecioUnitarioCop.ToCop()</strong>
+                                <small>@item.Cantidad ud · @item.SubtotalFormateado</small>
+                            </div>
+                        </article>
+                    }
+                </div>
+            </section>
+        }
+    </div>
+
+    <aside class="order-review">
+        <section class="panel order-totals">
+            <div class="panel__head">
+                <h2 class="panel__title"><i class="fa-solid fa-calculator"></i><span>Resumen</span></h2>
+            </div>
+            <div class="panel__body">
+                <div class="summary-item"><span>Panadería</span><strong>@Model.Pedido.SubtotalPanaderiaCop.ToCop()</strong></div>
+                <div class="summary-item"><span>Bebidas</span><strong>@Model.Pedido.SubtotalBebidasCop.ToCop()</strong></div>
+                <div class="summary-item"><span>Café-Grano</span><strong>@Model.Pedido.SubtotalCafeGranoCop.ToCop()</strong></div>
+                <div class="summary-item"><span>Impuesto (8%)</span><strong>@Model.Pedido.ImpuestoCop.ToCop()</strong></div>
+                <div class="summary-item summary-item--total">
+                    <span>Total</span>
+                    <strong>@Model.Pedido.TotalCop.ToCop()</strong>
+                </div>
+                <div class="summary-item">
+                    <span>Estado del pago</span>
+                    <strong>@(esPago ? "Pagado" : "Pendiente contra-entrega")</strong>
+                </div>
+                <div class="summary-item">
+                    <span>Entrega</span>
+                    <strong>@Model.Pedido.MesaODireccion</strong>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel__body d-grid gap-2">
+                <a asp-page="/Pedidos/Seguimiento" asp-route-Codigo="@Model.Pedido.Codigo" class="btn btn-accent">
+                    <i class="fa-solid fa-magnifying-glass-location"></i> Seguir mi pedido
+                </a>
+                <a asp-page="/Index" class="btn btn-ghost">
+                    <i class="fa-solid fa-mug-hot"></i> Volver a la carta
+                </a>
+            </div>
+        </section>
+    </aside>
+</div>

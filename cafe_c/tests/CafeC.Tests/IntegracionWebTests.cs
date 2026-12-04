@@ -1,4 +1,6 @@
 using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
 using System.Text.RegularExpressions;
 using CafeC.Data;
 using CafeC.Models;
@@ -13,22 +15,50 @@ namespace CafeC.Tests;
 
 public class IntegracionWebTests
 {
-    private static WebApplicationFactory<Program> CrearFactory(string dbName)
+    private const string AdminToken = "tok_admin_cafecore_2026";
+    private const string ClienteToken = "tok_cliente_camila_2026";
+
+    private sealed class SqliteTestScope : IDisposable
     {
-        return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        public string TempDbPath { get; }
+        public WebApplicationFactory<Program> Factory { get; }
+
+        public SqliteTestScope()
         {
-            builder.UseEnvironment("Development");
-            builder.UseSetting("UseInMemoryDatabase", "true");
-            builder.UseSetting("InMemoryDatabaseName", dbName);
-            builder.ConfigureAppConfiguration((_, config) =>
+            var baseDir = AppContext.BaseDirectory;
+            var projectRoot = Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", "..", ".."));
+            var sourceDb = Path.Combine(projectRoot, "database", "cafeteria.sqlite");
+            Assert.True(File.Exists(sourceDb), $"No se encontró la base SQLite en {sourceDb}");
+
+            TempDbPath = Path.Combine(Path.GetTempPath(), $"cafeteria_test_{Guid.NewGuid():N}.sqlite");
+            File.Copy(sourceDb, TempDbPath, overwrite: true);
+
+            Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             {
-                config.AddInMemoryCollection(new Dictionary<string, string?>
+                builder.UseEnvironment("Development");
+                builder.ConfigureAppConfiguration((_, config) =>
                 {
-                    ["UseInMemoryDatabase"] = "true",
-                    ["InMemoryDatabaseName"] = dbName
+                    config.AddInMemoryCollection(new Dictionary<string, string?>
+                    {
+                        ["UseInMemoryDatabase"] = "false",
+                        ["ConnectionStrings:DefaultConnection"] = $"Data Source={TempDbPath}"
+                    });
                 });
             });
-        });
+        }
+
+        public void Dispose()
+        {
+            Factory.Dispose();
+            foreach (var suffix in new[] { "", "-shm", "-wal" })
+            {
+                var p = TempDbPath + suffix;
+                if (File.Exists(p))
+                {
+                    try { File.Delete(p); } catch { }
+                }
+            }
+        }
     }
 
     private static string ExtraerVerificationToken(string html)
@@ -42,181 +72,310 @@ public class IntegracionWebTests
     }
 
     [Fact]
-    public async Task PortadaYCatalogoPublico_RespondenConProductosEnCop()
+    public async Task PeticionConToken_ValidaAdminParaOrdenesPendientesGastosYStockCafeEnMinusculas()
     {
-        using var factory = CrearFactory($"Catalogo_{Guid.NewGuid():N}");
-        using var client = factory.CreateClient();
+        using var testScope = new SqliteTestScope();
+        using var client = testScope.Factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
 
-        var homeResp = await client.GetAsync("/");
-        var homeHtml = await homeResp.Content.ReadAsStringAsync();
+        // 1. Sin token -> 401
+        var sinToken = await client.GetAsync("/api/admin/ordenes-pendientes");
+        Assert.Equal(HttpStatusCode.Unauthorized, sinToken.StatusCode);
 
-        Assert.Equal(HttpStatusCode.OK, homeResp.StatusCode);
-        Assert.Contains("CAFÉCORE", homeHtml);
-        Assert.Contains("COP", homeHtml);
+        // 2. Con token de cliente -> 403 Forbidden
+        using var reqCliente = new HttpRequestMessage(HttpMethod.Get, "/api/admin/gastos-mensuales");
+        reqCliente.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ClienteToken);
+        var conTokenCliente = await client.SendAsync(reqCliente);
+        Assert.Equal(HttpStatusCode.Forbidden, conTokenCliente.StatusCode);
 
-        var tiendaResp = await client.GetAsync("/Tienda?Buscar=Huila");
-        var tiendaHtml = await tiendaResp.Content.ReadAsStringAsync();
+        // 3. Con token de Admin -> 200 OK en pedidos pendientes, gastos mensuales y stock de marcas de café
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", AdminToken);
 
-        Assert.Equal(HttpStatusCode.OK, tiendaResp.StatusCode);
-        Assert.Contains("Espresso Doble Origen Huila", tiendaHtml);
-        Assert.Contains("$ 6.500 COP", tiendaHtml);
+        var pendientesResp = await client.GetAsync("/api/admin/ordenes-pendientes");
+        var pendientesJson = await pendientesResp.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, pendientesResp.StatusCode);
+        Assert.Contains("orden pendiente", pendientesJson);
+        Assert.Contains("alergico a las nueces", pendientesJson);
 
-        var detalleResp = await client.GetAsync("/Tienda/Detalle/1");
-        Assert.Equal(HttpStatusCode.OK, detalleResp.StatusCode);
+        var gastosResp = await client.GetAsync("/api/admin/gastos-mensuales");
+        Assert.Equal(HttpStatusCode.OK, gastosResp.StatusCode);
+
+        var stockResp = await client.GetAsync("/api/admin/stock-cafe");
+        var stockJson = await stockResp.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, stockResp.StatusCode);
+        Assert.Contains("juan valdez", stockJson);
+
+        // 4. Verificar en SQLite que todas las marcas, items y los 10 deliveries cumplen las reglas
+        using var scope = testScope.Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<CafeDbContext>();
+
+        var marcas = await db.StockMarcasCafe.ToListAsync();
+        Assert.Equal(10, marcas.Count);
+        Assert.All(marcas, m => Assert.True(TextoNormalizador.EsValido(m.Marca)));
+
+        var productos = await db.Productos.ToListAsync();
+        Assert.All(productos, p => Assert.True(TextoNormalizador.EsValido(p.Nombre)));
+
+        var deliveries = await db.Repartidores.CountAsync();
+        Assert.Equal(10, deliveries);
     }
 
     [Fact]
-    public async Task FlujoCarritoYPedido_CreaPedidoYDescuentaStock()
+    public async Task FlujoCompleto_OrdenPendiente_Confirmar_AsignarDeliveryPdf_AnexarComprobanteYEnviar()
     {
-        var dbName = $"Carrito_{Guid.NewGuid():N}";
-        using var factory = CrearFactory(dbName);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        using var testScope = new SqliteTestScope();
+        using var client = testScope.Factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             HandleCookies = true,
             AllowAutoRedirect = true
         });
 
-        // 1. Obtener token desde la tienda y agregar producto #1 (stock inicial 60)
+        // 1. Cliente crea pedido contra-entrega con petición especial "alergico a las nueces"
         var tiendaHtml = await client.GetStringAsync("/Tienda");
         var tokenTienda = ExtraerVerificationToken(tiendaHtml);
 
-        var addResp = await client.PostAsync("/Tienda?handler=AgregarCarrito", new FormUrlEncodedContent(new Dictionary<string, string>
+        await client.PostAsync("/Tienda?handler=AgregarCarrito", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["productoId"] = "1",
             ["cantidad"] = "2",
             ["__RequestVerificationToken"] = tokenTienda
         }));
-        Assert.Equal(HttpStatusCode.OK, addResp.StatusCode);
 
-        // 2. Ir al carrito y confirmar el pedido
         var carritoHtml = await client.GetStringAsync("/Carrito");
-        Assert.Contains("Espresso Doble Origen Huila", carritoHtml);
         var tokenCarrito = ExtraerVerificationToken(carritoHtml);
 
-        var confirmarResp = await client.PostAsync("/Carrito?handler=Confirmar", new FormUrlEncodedContent(new Dictionary<string, string>
+        var crearOrdenResp = await client.PostAsync("/Carrito?handler=Confirmar", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["Checkout.NombreCliente"] = "Laura Martínez",
-            ["Checkout.MesaODireccion"] = "Mesa 7",
-            ["Checkout.MetodoPago"] = nameof(MetodoPago.NequiDaviplata),
-            ["Checkout.Notas"] = "Sin azúcar",
+            ["Checkout.TelefonoContacto"] = "3001234567",
+            ["Checkout.ModalidadEntrega"] = nameof(ModalidadEntrega.Domicilio),
+            ["Checkout.MesaODireccion"] = "Calle 85 # 14-20 Apto 501",
+            ["Checkout.MetodoPago"] = nameof(MetodoPago.Efectivo),
+            ["Checkout.PagoConfirmado"] = "false",
+            ["Checkout.PeticionEspecial"] = "alergico a las nueces",
             ["__RequestVerificationToken"] = tokenCarrito
         }));
-        var confirmacionHtml = await confirmarResp.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, crearOrdenResp.StatusCode);
 
+        int pedidoId;
+        string codigoOrden;
+        using (var scope = testScope.Factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<CafeDbContext>();
+            var recienCreado = await db.Pedidos.OrderByDescending(p => p.Id).FirstAsync();
+            pedidoId = recienCreado.Id;
+            codigoOrden = recienCreado.Codigo;
+            Assert.Equal(EstadoPedido.Pendiente, recienCreado.Estado);
+        }
+
+        // 2. Admin entra con su Token (?token=tok_admin_cafecore_2026) al Centro de Órdenes
+        var adminHtml1 = await client.GetStringAsync($"/Admin/Pedidos?token={AdminToken}");
+        Assert.Contains(codigoOrden, adminHtml1);
+        Assert.Contains("alergico a las nueces", adminHtml1);
+        var csrf1 = ExtraerVerificationToken(adminHtml1);
+
+        // 3. Etapa 1 -> Etapa 2: Confirmar orden pendiente -> pasa a "Próximos a entrega"
+        var confirmarResp = await client.PostAsync("/Admin/Pedidos?handler=ConfirmarOrden", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["pedidoId"] = pedidoId.ToString(),
+            ["pagoConfirmado"] = "false",
+            ["peticionEspecial"] = "alergico a las nueces sin trazas",
+            ["__RequestVerificationToken"] = csrf1
+        }));
+        var adminHtml2 = await confirmarResp.Content.ReadAsStringAsync();
         Assert.Equal(HttpStatusCode.OK, confirmarResp.StatusCode);
-        Assert.Contains("Laura Martínez", confirmacionHtml);
-        Assert.Contains("$ 13.000 COP", confirmacionHtml);
+        Assert.Contains("Próximos a entrega", adminHtml2);
 
-        // 3. Verificar en base de datos el pedido creado y el descuento de stock
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<CafeDbContext>();
-        var pedido = await db.Pedidos.Include(p => p.Detalles).FirstOrDefaultAsync();
-        var producto = await db.Productos.FindAsync(1);
+        // 4. Etapa 2 -> Etapa 3: Asignar delivery #4 (DEL-04, Tlf 3207452164) -> genera PDF contra-entrega
+        var csrf2 = ExtraerVerificationToken(adminHtml2);
+        var asignarResp = await client.PostAsync("/Admin/Pedidos?handler=AsignarDelivery", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["pedidoId"] = pedidoId.ToString(),
+            ["repartidorId"] = "4",
+            ["__RequestVerificationToken"] = csrf2
+        }));
+        var adminHtml3 = await asignarResp.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, asignarResp.StatusCode);
+        Assert.Contains("DEL-04", adminHtml3);
 
-        Assert.NotNull(pedido);
-        Assert.Equal(13000m, pedido!.TotalCop);
-        Assert.Single(pedido.Detalles);
-        Assert.Equal(58, producto!.Stock);
+        // Descargar el comprobante PDF generado y verificar contenido contra-entrega
+        var pdfBytes = await client.GetByteArrayAsync($"/Admin/Pedidos?handler=DescargarPdf&pedidoId={pedidoId}");
+        var pdfTexto = Encoding.Latin1.GetString(pdfBytes);
+        Assert.StartsWith("%PDF-1.4", pdfTexto);
+        Assert.Contains("PAGO CONTRA-ENTREGA , PENDIENTE $ 9.600 COP", pdfTexto);
+        Assert.Contains("3207452164", pdfTexto);
+
+        // 5. Etapa 3 -> Final: En "Órdenes a entregar", anexar el comprobante PDF y enviar pedido
+        var csrf3 = ExtraerVerificationToken(adminHtml3);
+        using var multipart = new MultipartFormDataContent();
+        multipart.Add(new StringContent(pedidoId.ToString()), "pedidoId");
+        multipart.Add(new StringContent(csrf3), "__RequestVerificationToken");
+
+        var pdfContent = new ByteArrayContent(pdfBytes);
+        pdfContent.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+        multipart.Add(pdfContent, "archivoComprobante", $"comprobante-{codigoOrden}.pdf");
+
+        var enviarResp = await client.PostAsync("/Admin/Pedidos?handler=AnexarYEnviar", multipart);
+        var adminHtmlFinal = await enviarResp.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, enviarResp.StatusCode);
+        Assert.Contains("¡Pedido enviado!", adminHtmlFinal);
+
+        using (var scope = testScope.Factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<CafeDbContext>();
+            var despachado = await db.Pedidos.FindAsync(pedidoId);
+            Assert.Equal(EstadoPedido.Enviado, despachado!.Estado);
+            Assert.False(string.IsNullOrWhiteSpace(despachado.ComprobanteAnexadoRuta));
+        }
     }
 
     [Fact]
-    public async Task AdminProductos_RequiereAutenticacionYPermiteCrudCompleto()
+    public async Task FlujoComprador_3SeccionesConOpciones_PagoTarjetaYNumeroLlegadaSoloAdmin()
     {
-        var dbName = $"Admin_{Guid.NewGuid():N}";
-        using var factory = CrearFactory(dbName);
-
-        // 1. Visitante anónimo redirigido a Login
-        using var anonClient = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            AllowAutoRedirect = false
-        });
-        var anonResp = await anonClient.GetAsync("/Admin/Productos");
-        Assert.Equal(HttpStatusCode.Redirect, anonResp.StatusCode);
-        Assert.Contains("/Account/Login", anonResp.Headers.Location?.ToString());
-
-        // 2. Iniciar sesión como administrador
-        using var adminClient = factory.CreateClient(new WebApplicationFactoryClientOptions
+        using var testScope = new SqliteTestScope();
+        using var client = testScope.Factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             HandleCookies = true,
             AllowAutoRedirect = true
         });
 
-        var loginHtml = await adminClient.GetStringAsync("/Account/Login");
-        var loginToken = ExtraerVerificationToken(loginHtml);
-
-        var loginResp = await adminClient.PostAsync("/Account/Login", new FormUrlEncodedContent(new Dictionary<string, string>
+        // Panadería: pan con temperatura y sabor
+        var panHtml = await client.GetStringAsync("/Panaderia");
+        var csrfPan = ExtraerVerificationToken(panHtml);
+        await client.PostAsync("/Panaderia?handler=Agregar", new FormUrlEncodedContent(new Dictionary<string, string>
         {
-            ["Input.Usuario"] = "admin",
-            ["Input.Contrasena"] = "12345",
-            ["__RequestVerificationToken"] = loginToken
+            ["productoId"] = "1",
+            ["cantidad"] = "2",
+            ["temperatura"] = "ambiente",
+            ["sabor"] = "queso costeno",
+            ["__RequestVerificationToken"] = csrfPan
         }));
-        Assert.Equal(HttpStatusCode.OK, loginResp.StatusCode);
 
-        // 3. Crear un producto nuevo en COP
-        var crearHtml = await adminClient.GetStringAsync("/Admin/Productos/Crear");
-        var crearToken = ExtraerVerificationToken(crearHtml);
-
-        var crearResp = await adminClient.PostAsync("/Admin/Productos/Crear", new FormUrlEncodedContent(new Dictionary<string, string>
+        // Bebidas: tamaño mediano, leche de soya, azúcar y vainilla
+        var bebidaHtml = await client.GetStringAsync("/Bebidas");
+        var csrfBebida = ExtraerVerificationToken(bebidaHtml);
+        await client.PostAsync("/Bebidas?handler=Agregar", new FormUrlEncodedContent(new Dictionary<string, string>
         {
-            ["Producto.Nombre"] = "Almojábana Campesina",
-            ["Producto.CategoriaId"] = "3",
-            ["Producto.PrecioCop"] = "5200",
-            ["Producto.Stock"] = "30",
-            ["Producto.Disponible"] = "true",
-            ["Producto.Destacado"] = "false",
-            ["Producto.Descripcion"] = "Almojábana recién horneada con queso campesino fresco.",
-            ["__RequestVerificationToken"] = crearToken
+            ["productoId"] = "10",
+            ["cantidad"] = "1",
+            ["tamano"] = "mediano",
+            ["leche"] = "soya",
+            ["azucar"] = "true",
+            ["vainilla"] = "true",
+            ["comentario"] = "sin canela",
+            ["__RequestVerificationToken"] = csrfBebida
         }));
-        var listadoHtml = await crearResp.Content.ReadAsStringAsync();
 
-        Assert.Equal(HttpStatusCode.OK, crearResp.StatusCode);
-        Assert.Contains("Almojábana Campesina", listadoHtml);
-        Assert.Contains("$ 5.200 COP", listadoHtml);
+        // Café-grano: bolsa de 500 g molida
+        var granoHtml = await client.GetStringAsync("/CafeGrano");
+        var csrfGrano = ExtraerVerificationToken(granoHtml);
+        await client.PostAsync("/CafeGrano?handler=Agregar", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["productoId"] = "18",
+            ["cantidad"] = "1",
+            ["tamano"] = "500 g",
+            ["molienda"] = "molido",
+            ["__RequestVerificationToken"] = csrfGrano
+        }));
 
-        int nuevoId;
-        using (var scope = factory.Services.CreateScope())
+        // La Orden muestra las 3 secciones y sus subtotales
+        var ordenHtml = await client.GetStringAsync("/Orden");
+        Assert.Contains("pandebono valluno especial", ordenHtml);
+        Assert.Contains("cappuccino cremoso artesanal", ordenHtml);
+        Assert.Contains("bolsa narino geisha altura", ordenHtml);
+        Assert.Contains("Total a pagar", ordenHtml);
+
+        // Confirmar con tarjeta ficticia => en base de datos queda como pago
+        var csrfOrden = ExtraerVerificationToken(ordenHtml);
+        var confirmar = await client.PostAsync("/Orden?handler=Confirmar", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["Checkout.NombreCliente"] = "Cliente de Prueba",
+            ["Checkout.TelefonoContacto"] = "3009998877",
+            ["Checkout.ModalidadEntrega"] = nameof(ModalidadEntrega.Domicilio),
+            ["Checkout.MesaODireccion"] = "Calle 10 # 20-30",
+            ["Checkout.MetodoPago"] = nameof(MetodoPago.Tarjeta),
+            ["Checkout.TarjetaNumero"] = "4242 4242 4242 4242",
+            ["Checkout.TarjetaTitular"] = "Cliente de Prueba",
+            ["Checkout.TarjetaVencimiento"] = "12/30",
+            ["Checkout.TarjetaCvv"] = "123",
+            ["Checkout.PeticionEspecial"] = "alergico a las nueces",
+            ["__RequestVerificationToken"] = csrfOrden
+        }));
+        var confirmacionHtml = await confirmar.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, confirmar.StatusCode);
+        Assert.Contains("¡Gracias por tu compra!", confirmacionHtml);
+
+        int pedidoId;
+        int numeroLlegada;
+        string codigo;
+        using (var scope = testScope.Factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<CafeDbContext>();
-            var creado = await db.Productos.FirstOrDefaultAsync(p => p.Nombre == "Almojábana Campesina");
-            Assert.NotNull(creado);
-            nuevoId = creado!.Id;
+            var pedido = await db.Pedidos
+                .Include(p => p.Detalles)
+                .OrderByDescending(p => p.Id)
+                .FirstAsync();
+
+            pedidoId = pedido.Id;
+            numeroLlegada = pedido.NumeroLlegada;
+            codigo = pedido.Codigo;
+
+            Assert.Equal(EstadoPedido.Pendiente, pedido.Estado);
+            Assert.True(pedido.PagoConfirmado);
+            Assert.Equal("pago", pedido.EstadoPago);
+            Assert.Equal(MetodoPago.Tarjeta, pedido.MetodoPago);
+            Assert.True(pedido.SubtotalPanaderiaCop > 0);
+            Assert.True(pedido.SubtotalBebidasCop > 0);
+            Assert.True(pedido.SubtotalCafeGranoCop > 0);
+            Assert.True(pedido.ImpuestoCop > 0);
+            Assert.Equal(3, pedido.Detalles.Select(d => d.Seccion).Distinct().Count());
         }
 
-        // 4. Editar el precio COP del producto creado
-        var editarHtml = await adminClient.GetStringAsync($"/Admin/Productos/Editar/{nuevoId}");
-        var editarToken = ExtraerVerificationToken(editarHtml);
+        // El comprador nunca ve Id ni NumeroLlegada en la confirmación
+        Assert.DoesNotContain("Llegada #", confirmacionHtml);
+        Assert.DoesNotContain($"ID #{pedidoId}", confirmacionHtml);
+        Assert.Contains(codigo, confirmacionHtml);
 
-        var editarResp = await adminClient.PostAsync($"/Admin/Productos/Editar/{nuevoId}", new FormUrlEncodedContent(new Dictionary<string, string>
+        // El administrador sí ve Id y NumeroLlegada en su panel
+        var adminHtml = await client.GetStringAsync($"/Admin/Pedidos?token={AdminToken}");
+        Assert.Contains($"ID #{pedidoId} · Llegada #{numeroLlegada}", adminHtml);
+        Assert.Contains("alergico a las nueces", adminHtml);
+    }
+
+    [Fact]
+    public async Task AdminStockYGastos_NormalizaMarcasAMinusculasSinEspeciales()
+    {
+        using var testScope = new SqliteTestScope();
+        using var client = testScope.Factory.CreateClient(new WebApplicationFactoryClientOptions
         {
-            ["Producto.Id"] = nuevoId.ToString(),
-            ["Producto.Nombre"] = "Almojábana Campesina Especial",
-            ["Producto.CategoriaId"] = "3",
-            ["Producto.PrecioCop"] = "5900",
-            ["Producto.Stock"] = "25",
-            ["Producto.Disponible"] = "true",
-            ["Producto.Destacado"] = "true",
-            ["Producto.Descripcion"] = "Almojábana recién horneada con queso campesino doble crema.",
-            ["__RequestVerificationToken"] = editarToken
+            HandleCookies = true,
+            AllowAutoRedirect = true
+        });
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", AdminToken);
+
+        var stockHtml = await client.GetStringAsync("/Admin/StockCafe");
+        var csrf = ExtraerVerificationToken(stockHtml);
+
+        var resp = await client.PostAsync("/Admin/StockCafe?handler=AgregarMarca", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["NuevaMarca.Marca"] = "Café Águila Roja! #1",
+            ["NuevaMarca.Origen"] = "Valle del Cauca!",
+            ["NuevaMarca.TipoTostion"] = "oscura",
+            ["NuevaMarca.StockKilos"] = "20",
+            ["NuevaMarca.BolsasDisponibles"] = "40",
+            ["NuevaMarca.CostoKiloCop"] = "45000",
+            ["__RequestVerificationToken"] = csrf
         }));
-        var editadoListado = await editarResp.Content.ReadAsStringAsync();
-        Assert.Contains("Almojábana Campesina Especial", editadoListado);
-        Assert.Contains("$ 5.900 COP", editadoListado);
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
 
-        // 5. Eliminar el producto creado
-        var eliminarHtml = await adminClient.GetStringAsync($"/Admin/Productos/Eliminar/{nuevoId}");
-        var eliminarToken = ExtraerVerificationToken(eliminarHtml);
+        var stockActualizadoHtml = await client.GetStringAsync("/Admin/StockCafe");
+        Assert.Contains("cafe aguila roja 1", stockActualizadoHtml);
+        Assert.Contains("valle del cauca", stockActualizadoHtml);
 
-        var eliminarResp = await adminClient.PostAsync($"/Admin/Productos/Eliminar/{nuevoId}", new FormUrlEncodedContent(new Dictionary<string, string>
-        {
-            ["__RequestVerificationToken"] = eliminarToken
-        }));
-        Assert.Equal(HttpStatusCode.OK, eliminarResp.StatusCode);
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<CafeDbContext>();
-            var eliminado = await db.Productos.FindAsync(nuevoId);
-            Assert.Null(eliminado);
-        }
+        var gastosResp = await client.GetAsync("/Admin/Gastos");
+        Assert.Equal(HttpStatusCode.OK, gastosResp.StatusCode);
     }
 }

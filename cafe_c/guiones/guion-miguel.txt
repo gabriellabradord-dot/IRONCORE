@@ -1,0 +1,38 @@
+GUION — MIGUEL
+Parte: código de seguridad + frontend administrativo
+Total del equipo: 5:00. Mi bloque: 3:20–5:00.
+
+PREPARACIÓN
+Abrir: Program.cs, Services/TokenAccesoMiddleware.cs, Pages/Account/Login.cshtml.cs, Pages/Admin/Pedidos/Index.cshtml y /Admin/Pedidos.
+
+[3:20–3:30] PRESENTACIÓN
+Soy Miguel. Con Paulina nos encargamos del código; yo explico la seguridad y el frontend del administrador.
+
+[3:30–4:15] CÓDIGO: ROLES Y TOKENS
+Abro Program.cs.
+- Líneas 26 a 30: la política “AdminOnly” exige el rol Administrador.
+- Líneas 51 a 54: toda la carpeta /Admin queda protegida con esa política.
+
+Abro Services/TokenAccesoMiddleware.cs, líneas 71 a 91.
+- Líneas 71 a 81: sin identidad, /api/admin responde 401.
+- Líneas 83 a 91: con identidad pero sin rol administrador, responde 403.
+
+Abro Pages/Account/Login.cshtml.cs, líneas 122 a 124: el administrador va a /Admin/Index y el cliente a /Index. Nunca se mezclan.
+
+[4:15–4:45] FRONTEND: LOGIN Y PEDIDOS
+Abro /Account/Login e ingreso con admin / 12345. Cae directo en /Admin/Index, sin pasar por la tienda.
+
+Abro /Admin/Pedidos.
+- Línea 83: “ID #@orden.Id · Llegada #@orden.NumeroLlegada”.
+- Línea 166: lo mismo en “Próximos a entrega”.
+- Línea 254: lo mismo en “Órdenes a entregar”.
+
+El comprador nunca ve eso: Pages/Orden/Confirmacion.cshtml, líneas 17 a 27, solo muestra el código.
+
+[4:45–5:00] PREGUNTAS TRAMPA Y CIERRE
+1. “¿El token reemplaza la cookie?”
+   No. La cookie autentica las páginas Razor; el token habilita la API administrativa. Ambos construyen identidad, pero para canales distintos.
+2. “¿Cómo evitan que el admin vea la tienda?”
+   El login lo manda al panel y las páginas de comprador revisan el rol; Panaderia/Index.cshtml.cs, líneas 32 a 35, lo redirigen.
+
+Cerramos: Gabriel mostró la base, Paulina el flujo de compra y yo la seguridad y el panel. Gracias.

@@ -1,0 +1,38 @@
+GUION — PAULINA
+Parte: código del flujo de compra + frontend del comprador
+Total del equipo: 5:00. Mi bloque: 1:40–3:20.
+
+PREPARACIÓN
+Abrir: Services/CarritoService.cs, Pages/Orden/Index.cshtml.cs, Pages/Panaderia/Index.cshtml y Pages/Orden/Index.cshtml.
+
+[1:40–1:50] PRESENTACIÓN
+Soy Paulina. Con Miguel nos encargamos del código; yo explico el flujo de compra y el frontend del comprador.
+
+[1:50–2:35] CÓDIGO: ORDEN, PRECIOS Y PAGO
+Abro Services/CarritoService.cs, líneas 31 a 32 y 98 a 103.
+- Línea 31: La Orden vive en la sesión.
+- Línea 32: el impuesto es 8 %.
+- Líneas 98 a 101: el comentario se recorta a 120 caracteres.
+- Línea 103: el precio final es el precio del producto más el recargo, mínimo 500 COP. El navegador no envía el precio; lo calcula el servidor.
+
+Abro Pages/Orden/Index.cshtml.cs.
+- Línea 204: el NumeroLlegada es el máximo actual más uno.
+- Líneas 231 a 233: tarjeta deja EstadoPago “pago” y pago confirmado; efectivo deja “pago-contra-entrega”.
+
+[2:35–3:10] FRONTEND: TIENDA Y ORDEN
+Abro Pages/Panaderia/Index.cshtml.
+- Líneas 146 a 161: “Caliente” y “Ambiente” aparecen solo si el producto es pan.
+- Líneas 189 a 197: los botones “Añadir a la orden” y “Comprar ya”.
+
+Abro Pages/Orden/Index.cshtml.
+- Líneas 51 a 67: agrupa panadería, bebidas y café-grano, con subtotal por sección.
+- Líneas 120 a 135: muestra el impuesto del 8 % y el total.
+
+[3:10–3:20] PREGUNTAS TRAMPA
+1. “¿El comprador puede cambiar el precio?”
+   No. El formulario envía producto y opciones; el recargo se calcula en CarritoService, línea 103.
+2. “¿‘Comprar ya’ y ‘Añadir’ hacen lo mismo?”
+   Ambos agregan. “Comprar ya” redirige a /Orden; el otro vuelve a la sección, en Panaderia/Index.cshtml.cs líneas 92 a 94.
+
+[3:20] CIERRE Y PASO A MIGUEL
+Miguel continúa con seguridad y frontend administrativo.

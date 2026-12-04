@@ -8,7 +8,7 @@
 <div class="page-head">
     <div>
         <h2>Tu carrito de cafetería</h2>
-        <p>Revisa los productos seleccionados, ajusta las cantidades y confirma tu pedido en pesos colombianos (COP).</p>
+        <p>Revisa los items seleccionados, indica si ya pagaste o prefieres contra-entrega y agrega cualquier petición especial.</p>
     </div>
     <div class="page-head__actions">
         <a asp-page="/Tienda/Index" class="btn btn-ghost">
@@ -46,7 +46,7 @@ else
                 <div class="panel__head">
                     <h2 class="panel__title">
                         <i class="fa-solid fa-bag-shopping"></i>
-                        <span>Productos en tu pedido<small>@Model.TotalUnidades unidades seleccionadas</small></span>
+                        <span>Items en tu orden<small>@Model.TotalUnidades unidades seleccionadas</small></span>
                     </h2>
                 </div>
                 <div class="panel__body panel__body--flush">
@@ -54,7 +54,7 @@ else
                         <table class="gc-table table-cards">
                             <thead>
                                 <tr>
-                                    <th>Producto</th>
+                                    <th>Item (minúsculas)</th>
                                     <th>Unitario</th>
                                     <th>Cantidad</th>
                                     <th>Subtotal</th>
@@ -65,7 +65,7 @@ else
                                 @foreach (var item in Model.Items)
                                 {
                                     <tr>
-                                        <td data-label="Producto">
+                                        <td data-label="Item">
                                             <div class="cell-title">
                                                 <img class="table-thumb" src="@item.ImagenUrl" alt="@item.Nombre" data-img-fallback />
                                                 <div>
@@ -107,7 +107,7 @@ else
                 <div class="panel__head">
                     <h2 class="panel__title">
                         <i class="fa-solid fa-receipt"></i>
-                        <span>Confirmar pedido<small>Pago y entrega local</small></span>
+                        <span>Datos de la orden<small>Entrega y peticiones especiales</small></span>
                     </h2>
                 </div>
                 <div class="panel__body">
@@ -116,7 +116,7 @@ else
                         <strong>@Model.TotalUnidades</strong>
                     </div>
                     <div class="summary-item mb-4">
-                        <span>Total a pagar</span>
+                        <span>Total orden</span>
                         <span class="price-tag price-tag--lg">@Model.TotalCop.ToCop()</span>
                     </div>
 
@@ -129,9 +129,22 @@ else
                             <span asp-validation-for="Checkout.NombreCliente"></span>
                         </div>
 
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-6">
+                                <label asp-for="Checkout.ModalidadEntrega" class="form-label">Modalidad <span class="req">*</span></label>
+                                <select asp-for="Checkout.ModalidadEntrega" asp-items="Html.GetEnumSelectList<ModalidadEntrega>()" class="form-select"></select>
+                                <span asp-validation-for="Checkout.ModalidadEntrega"></span>
+                            </div>
+                            <div class="col-sm-6">
+                                <label asp-for="Checkout.TelefonoContacto" class="form-label">Teléfono</label>
+                                <input asp-for="Checkout.TelefonoContacto" class="form-control" placeholder="Ej. 300 456 7890" />
+                                <span asp-validation-for="Checkout.TelefonoContacto"></span>
+                            </div>
+                        </div>
+
                         <div class="mb-3">
-                            <label asp-for="Checkout.MesaODireccion" class="form-label">Mesa o dirección de entrega <span class="req">*</span></label>
-                            <input asp-for="Checkout.MesaODireccion" class="form-control" placeholder="Ej. Mesa 4 / Para llevar / Cra 15 # 85-20" />
+                            <label asp-for="Checkout.MesaODireccion" class="form-label">Dirección o ubicación <span class="req">*</span></label>
+                            <input asp-for="Checkout.MesaODireccion" class="form-control" placeholder="Ej. Cra 15 # 85-20 Apto 402" />
                             <span asp-validation-for="Checkout.MesaODireccion"></span>
                         </div>
 
@@ -141,14 +154,21 @@ else
                             <span asp-validation-for="Checkout.MetodoPago"></span>
                         </div>
 
+                        <div class="form-check mb-3">
+                            <input asp-for="Checkout.PagoConfirmado" class="form-check-input" />
+                            <label asp-for="Checkout.PagoConfirmado" class="form-check-label">
+                                Pago confirmado en línea (si no se marca, quedará como <strong>pago contra-entrega</strong>)
+                            </label>
+                        </div>
+
                         <div class="mb-4">
-                            <label asp-for="Checkout.Notas" class="form-label">Notas para el barista</label>
-                            <textarea asp-for="Checkout.Notas" class="form-control" rows="2" placeholder="Ej. Leche deslactosada, sin azúcar…"></textarea>
-                            <span asp-validation-for="Checkout.Notas"></span>
+                            <label asp-for="Checkout.PeticionEspecial" class="form-label">Cuadro de petición especial</label>
+                            <textarea asp-for="Checkout.PeticionEspecial" class="form-control" rows="2" placeholder="Ej. alergico a las nueces, sin lactosa, poco hielo…"></textarea>
+                            <span asp-validation-for="Checkout.PeticionEspecial"></span>
                         </div>
 
                         <button type="submit" class="btn btn-accent w-100 btn-lg">
-                            <i class="fa-solid fa-check"></i> Confirmar pedido (@Model.TotalCop.ToCop())
+                            <i class="fa-solid fa-check"></i> Enviar orden (@Model.TotalCop.ToCop())
                         </button>
                     </form>
                 </div>

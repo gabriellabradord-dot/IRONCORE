@@ -1,128 +1,210 @@
 @page
 @model CafeC.Pages.Admin.Pedidos.IndexModel
 @{
-    ViewData["Title"] = "Pedidos";
-    ViewData["Eyebrow"] = "Administración de barra";
+    ViewData["Title"] = "Centro de Órdenes";
+    ViewData["Eyebrow"] = "Acceso con Token Admin · Flujo Completo de Entrega";
 }
 
 <div class="page-head">
     <div>
-        <h2>Pedidos recibidos</h2>
-        <p>Consulta los pedidos realizados desde el carrito y actualiza su estado de preparación.</p>
+        <h2>Gestión de órdenes y despachos</h2>
+        <p>Flujo operativo: <strong>1) Órdenes pendientes</strong> → <strong>2) Próximos a entrega (10 deliveries + PDF)</strong> → <strong>3) Órdenes a entregar (anexar PDF y enviar)</strong>.</p>
     </div>
     <div class="page-head__actions">
+        <a asp-page="/Admin/StockCafe/Index" class="btn btn-ghost">
+            <i class="fa-solid fa-seedling"></i> Stock Café
+        </a>
+        <a asp-page="/Admin/Gastos/Index" class="btn btn-ghost">
+            <i class="fa-solid fa-wallet"></i> Gastos Mensuales
+        </a>
         <a asp-page="/Admin/Productos/Index" class="btn btn-ghost">
-            <i class="fa-solid fa-boxes-stacked"></i> Admin Productos
+            <i class="fa-solid fa-boxes-stacked"></i> Items Carta
         </a>
     </div>
 </div>
 
-<section class="stat-grid" aria-label="Resumen de pedidos">
-    <article class="stat-card stat-card--orange">
-        <div class="stat-card__top">
-            <span class="stat-card__icon"><i class="fa-solid fa-receipt"></i></span>
-            <span class="stat-card__trend">Histórico</span>
-        </div>
-        <p class="stat-card__value">@Model.TotalPedidos</p>
-        <span class="stat-card__label">Total pedidos</span>
-        <div class="stat-card__foot"><i class="fa-solid fa-database"></i> Guardados en PostgreSQL</div>
-    </article>
-
+<section class="stat-grid" aria-label="Indicadores del flujo de órdenes">
     <article class="stat-card stat-card--amber">
         <div class="stat-card__top">
-            <span class="stat-card__icon"><i class="fa-solid fa-clock"></i></span>
-            <span class="stat-card__trend stat-card__trend--warn">Activos</span>
+            <span class="stat-card__icon"><i class="fa-solid fa-hourglass-half"></i></span>
+            <span class="stat-card__trend stat-card__trend--warn">Etapa 1</span>
         </div>
-        <p class="stat-card__value">@Model.Pendientes</p>
-        <span class="stat-card__label">Por atender</span>
-        <div class="stat-card__foot"><i class="fa-solid fa-mug-hot"></i> Pendientes o en preparación</div>
+        <p class="stat-card__value">@Model.OrdenesPendientes.Count</p>
+        <span class="stat-card__label">Órdenes pendientes</span>
+        <div class="stat-card__foot"><i class="fa-solid fa-clipboard-check"></i> Por confirmar en barra</div>
+    </article>
+
+    <article class="stat-card stat-card--orange">
+        <div class="stat-card__top">
+            <span class="stat-card__icon"><i class="fa-solid fa-motorcycle"></i></span>
+            <span class="stat-card__trend">Etapa 2 · @Model.Repartidores.Count deliveries</span>
+        </div>
+        <p class="stat-card__value">@Model.ProximosAEntrega.Count</p>
+        <span class="stat-card__label">Próximos a entrega</span>
+        <div class="stat-card__foot"><i class="fa-solid fa-file-pdf"></i> Asignar delivery genera comprobante PDF</div>
     </article>
 
     <article class="stat-card stat-card--neon">
         <div class="stat-card__top">
-            <span class="stat-card__icon"><i class="fa-solid fa-peso-sign"></i></span>
-            <span class="stat-card__trend stat-card__trend--up">COP</span>
+            <span class="stat-card__icon"><i class="fa-solid fa-paper-plane"></i></span>
+            <span class="stat-card__trend stat-card__trend--up">Etapa 3</span>
         </div>
-        <p class="stat-card__value" style="font-size:clamp(1.8rem,3vw,2.6rem);">@Model.VentasTotalesCop.ToCop()</p>
-        <span class="stat-card__label">Ventas acumuladas</span>
-        <div class="stat-card__foot"><i class="fa-solid fa-chart-line"></i> Excluye pedidos cancelados</div>
+        <p class="stat-card__value">@Model.OrdenesAEntregar.Count</p>
+        <span class="stat-card__label">Órdenes a entregar</span>
+        <div class="stat-card__foot"><i class="fa-solid fa-paperclip"></i> Anexar comprobante y enviar pedido</div>
     </article>
 </section>
 
-<form method="get" class="filter-bar">
-    <select name="Estado" class="form-select" aria-label="Filtrar por estado">
-        <option value="">Todos los estados</option>
-        @foreach (var est in Enum.GetValues<EstadoPedido>())
-        {
-            <option value="@est" selected="@(Model.Estado == est)">@est.ToDisplayName()</option>
-        }
-    </select>
-    <button type="submit" class="btn btn-ghost"><i class="fa-solid fa-filter"></i> Filtrar</button>
-    @if (Model.Estado.HasValue)
-    {
-        <a asp-page="Index" class="btn btn-ghost" title="Limpiar"><i class="fa-solid fa-xmark"></i></a>
-    }
-</form>
-
-@if (Model.Pedidos.Count == 0)
-{
-    <div class="panel">
-        <div class="empty-state">
-            <span class="empty-state__icon"><i class="fa-solid fa-receipt"></i></span>
-            <h3>Aún no hay pedidos</h3>
-            <p>Cuando los clientes confirmen un pedido desde el carrito aparecerá aquí.</p>
-            <a asp-page="/Tienda/Index" class="btn btn-accent btn-sm">Ir al catálogo</a>
-        </div>
+<!-- =======================================================================
+     ETAPA 1: ÓRDENES PENDIENTES
+     ======================================================================= -->
+<section class="panel mb-4" id="ordenes-pendientes">
+    <div class="panel__head">
+        <h2 class="panel__title">
+            <i class="fa-solid fa-clock"></i>
+            <span>1. Órdenes pendientes (@Model.OrdenesPendientes.Count)<small>Revisa items en minúsculas, pago confirmado y cuadro de petición especial</small></span>
+        </h2>
     </div>
-}
-else
-{
-    <section class="panel">
-        <div class="panel__body panel__body--flush">
+    <div class="panel__body">
+        @if (Model.OrdenesPendientes.Count == 0)
+        {
+            <p class="text-muted mb-0">No hay órdenes pendientes por confirmar en este momento.</p>
+        }
+        else
+        {
+            <div class="row g-4">
+                @foreach (var orden in Model.OrdenesPendientes)
+                {
+                    <div class="col-xl-6">
+                        <div class="p-3" style="background:rgba(0,0,0,.28);border:1px solid var(--border-hard);">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                <div>
+                                    <span class="badge-state badge-state--warn">orden pendiente</span>
+                                    <span class="chip ms-1">ID #@orden.Id · Llegada #@orden.NumeroLlegada</span>
+                                    <h3 class="mt-2 mb-0" style="font-size:1.6rem;">Orden @orden.Codigo</h3>
+                                    <span class="cell-sub">@orden.NombreCliente · @orden.MesaODireccion · Estado pago BD: @orden.EstadoPago</span>
+                                </div>
+                                <span class="price-tag">@orden.TotalFormateado</span>
+                            </div>
+
+                            <div class="mb-3 pt-2" style="border-top:1px dashed var(--border);">
+                                <span class="form-label d-block mb-1">Items (minúsculas sin caracteres especiales):</span>
+                                <ul class="mb-0 ps-3">
+                                    @foreach (var d in orden.Detalles)
+                                    {
+                                        <li><strong>@d.Cantidad ×</strong> @d.NombreProducto <span class="text-muted">(@d.SubtotalFormateado)</span></li>
+                                    }
+                                </ul>
+                            </div>
+
+                            <form method="post" asp-page-handler="ConfirmarOrden">
+                                <input type="hidden" name="pedidoId" value="@orden.Id" />
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" name="pagoConfirmado" value="true" id="pago_@orden.Id" checked="@orden.PagoConfirmado" />
+                                    <label class="form-check-label" for="pago_@orden.Id">
+                                        Pago confirmado (@(orden.PagoConfirmado ? "Pagado" : "No pagado · Contra-entrega"))
+                                    </label>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label" for="peticion_@orden.Id">Cuadro de petición especial (máx. 120 caracteres)</label>
+                                    <textarea class="form-control form-control-sm" id="peticion_@orden.Id" name="peticionEspecial" rows="2" maxlength="120" placeholder="Ej. alergico a las nueces, sin lactosa…">@orden.PeticionEspecial</textarea>
+                                </div>
+
+                                <div class="d-flex gap-2 justify-content-between">
+                                    <button type="submit" class="btn btn-accent btn-sm flex-grow-1">
+                                        <i class="fa-solid fa-check"></i> Confirmar orden (pasar a Próximos a entrega)
+                                    </button>
+                                    <button type="submit" asp-page-handler="CancelarOrden" class="btn btn-danger-soft btn-sm" data-confirm="¿Cancelar esta orden y devolver su stock?">
+                                        <i class="fa-solid fa-xmark"></i> Cancelar
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<!-- =======================================================================
+     ETAPA 2: PRÓXIMOS A ENTREGA (ASIGNAR UNO DE LOS 10 DELIVERIES + GENERAR PDF)
+     ======================================================================= -->
+<section class="panel mb-4" id="proximos-a-entrega">
+    <div class="panel__head">
+        <h2 class="panel__title">
+            <i class="fa-solid fa-motorcycle"></i>
+            <span>2. Próximos a entrega (@Model.ProximosAEntrega.Count)<small>Asigna uno de los 10 deliveries para generar el comprobante PDF de entrega</small></span>
+        </h2>
+    </div>
+    <div class="panel__body panel__body--flush">
+        @if (Model.ProximosAEntrega.Count == 0)
+        {
+            <div class="p-4">
+                <p class="text-muted mb-0">No hay órdenes esperando asignación de delivery. Confirma una orden pendiente arriba.</p>
+            </div>
+        }
+        else
+        {
             <div class="table-wrap">
                 <table class="gc-table table-cards">
                     <thead>
                         <tr>
-                            <th>Código / Fecha</th>
-                            <th>Cliente y entrega</th>
-                            <th>Detalle</th>
-                            <th>Total (COP)</th>
-                            <th>Estado</th>
-                            <th class="text-end">Actualizar estado</th>
+                            <th>Orden / Dirección</th>
+                            <th>Items y petición</th>
+                            <th>Precio y pago</th>
+                            <th class="text-end">Asignar uno de los 10 deliveries</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (var pedido in Model.Pedidos)
+                        @foreach (var orden in Model.ProximosAEntrega)
                         {
                             <tr>
-                                <td data-label="Código">
-                                    <strong>@pedido.Codigo</strong>
-                                    <span class="cell-sub">@pedido.FechaCreacion.ToString("dd/MM/yyyy HH:mm")</span>
+                                <td data-label="Orden">
+                                    <span class="chip mb-1">ID #@orden.Id · Llegada #@orden.NumeroLlegada</span>
+                                    <div><strong>@orden.Codigo</strong></div>
+                                    <span class="cell-sub">@orden.NombreCliente · @orden.MesaODireccion</span>
                                 </td>
-                                <td data-label="Cliente">
-                                    <strong>@pedido.NombreCliente</strong>
-                                    <span class="cell-sub">@pedido.MesaODireccion · @pedido.MetodoPago.ToDisplayName()</span>
-                                </td>
-                                <td data-label="Detalle">
-                                    @foreach (var d in pedido.Detalles)
+                                <td data-label="Items">
+                                    @foreach (var d in orden.Detalles)
                                     {
                                         <div>@d.Cantidad × @d.NombreProducto</div>
                                     }
+                                    @if (!string.IsNullOrWhiteSpace(orden.PeticionEspecial))
+                                    {
+                                        <span class="cell-sub" style="color:var(--gold-2);text-transform:none;">
+                                            <i class="fa-solid fa-triangle-exclamation"></i> Petición: @orden.PeticionEspecial
+                                        </span>
+                                    }
                                 </td>
-                                <td data-label="Total"><strong>@pedido.TotalFormateado</strong></td>
-                                <td data-label="Estado">
-                                    <span class="@pedido.Estado.BadgeClass()">@pedido.Estado.ToDisplayName()</span>
+                                <td data-label="Pago">
+                                    <strong>@orden.TotalFormateado</strong>
+                                    <div>
+                                        @if (orden.PagoConfirmado)
+                                        {
+                                            <span class="badge-state badge-state--ok">Pago confirmado</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge-state badge-state--danger">Contra-entrega</span>
+                                        }
+                                    </div>
                                 </td>
-                                <td class="text-end" data-label="Actualizar">
-                                    <form method="post" asp-page-handler="CambiarEstado" class="d-inline-flex gap-2 align-items-center m-0">
-                                        <input type="hidden" name="pedidoId" value="@pedido.Id" />
-                                        <select name="nuevoEstado" class="form-select form-select-sm" aria-label="Nuevo estado">
-                                            @foreach (var est in Enum.GetValues<EstadoPedido>())
+                                <td class="text-end" data-label="Delivery">
+                                    <form method="post" asp-page-handler="AsignarDelivery" class="d-inline-flex flex-wrap gap-2 justify-content-end align-items-center m-0">
+                                        <input type="hidden" name="pedidoId" value="@orden.Id" />
+                                        <select name="repartidorId" class="form-select form-select-sm" style="min-width:250px;" required aria-label="Seleccionar delivery">
+                                            <option value="">Selecciona delivery (10 disp.)…</option>
+                                            @foreach (var rep in Model.Repartidores)
                                             {
-                                                <option value="@est" selected="@(pedido.Estado == est)">@est.ToDisplayName()</option>
+                                                <option value="@rep.Id">@rep.Codigo · @rep.Nombre (Tlf: @rep.Telefono)</option>
                                             }
                                         </select>
-                                        <button type="submit" class="btn btn-ghost btn-sm">Guardar</button>
+                                        <button type="submit" class="btn btn-accent btn-sm">
+                                            <i class="fa-solid fa-file-pdf"></i> Asignar y generar PDF
+                                        </button>
                                     </form>
                                 </td>
                             </tr>
@@ -130,6 +212,140 @@ else
                     </tbody>
                 </table>
             </div>
-        </div>
-    </section>
-}
+        }
+    </div>
+</section>
+
+<!-- =======================================================================
+     ETAPA 3: ÓRDENES A ENTREGAR (ANEXAR COMPROBANTE PDF Y ENVIAR PEDIDO)
+     ======================================================================= -->
+<section class="panel mb-4" id="ordenes-a-entregar">
+    <div class="panel__head">
+        <h2 class="panel__title">
+            <i class="fa-solid fa-file-circle-check"></i>
+            <span>3. Órdenes a entregar (@Model.OrdenesAEntregar.Count)<small>Orden confirmada con delivery: descarga el PDF generado, anéxalo y envía el pedido</small></span>
+        </h2>
+    </div>
+    <div class="panel__body panel__body--flush">
+        @if (Model.OrdenesAEntregar.Count == 0)
+        {
+            <div class="p-4">
+                <p class="text-muted mb-0">No hay órdenes listas para anexar comprobante en este momento.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="gc-table table-cards">
+                    <thead>
+                        <tr>
+                            <th>Orden Confirmada</th>
+                            <th>Delivery asignado</th>
+                            <th>Comprobante PDF generado</th>
+                            <th class="text-end">Anexar comprobante y enviar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var orden in Model.OrdenesAEntregar)
+                        {
+                            <tr>
+                                <td data-label="Orden">
+                                    <span class="type-badge type-badge--calibracion mb-1">Confirmada</span>
+                                    <span class="chip mb-1">ID #@orden.Id · Llegada #@orden.NumeroLlegada</span>
+                                    <div><strong>@orden.Codigo</strong> · @orden.TotalFormateado</div>
+                                    <span class="cell-sub">@orden.MesaODireccion</span>
+                                    <span class="cell-sub">
+                                        @(orden.PagoConfirmado ? "pago (Gracias por su compra)" : $"pago-contra-entrega · Pendiente {orden.TotalFormateado}")
+                                    </span>
+                                </td>
+                                <td data-label="Delivery">
+                                    <strong>@orden.Repartidor?.Codigo · @orden.Repartidor?.Nombre</strong>
+                                    <span class="cell-sub">Tlf: @orden.Repartidor?.Telefono · @orden.Repartidor?.Vehiculo</span>
+                                </td>
+                                <td data-label="PDF Generado">
+                                    <a asp-page-handler="DescargarPdf" asp-route-pedidoId="@orden.Id" class="btn btn-ghost btn-sm">
+                                        <i class="fa-solid fa-download"></i> Descargar PDF (@orden.Codigo)
+                                    </a>
+                                </td>
+                                <td class="text-end" data-label="Anexar y enviar">
+                                    <form method="post" asp-page-handler="AnexarYEnviar" enctype="multipart/form-data" class="d-inline-flex flex-wrap gap-2 justify-content-end align-items-center m-0">
+                                        <input type="hidden" name="pedidoId" value="@orden.Id" />
+                                        <input type="file" name="archivoComprobante" accept=".pdf,application/pdf" class="form-control form-control-sm" style="max-width:250px;" required aria-label="Anexar comprobante PDF" />
+                                        <button type="submit" class="btn btn-accent btn-sm">
+                                            <i class="fa-solid fa-paper-plane"></i> Anexar y enviar pedido
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>
+
+<!-- =======================================================================
+     HISTORIAL DE PEDIDOS ENVIADOS
+     ======================================================================= -->
+<section class="panel" id="pedidos-enviados">
+    <div class="panel__head">
+        <h2 class="panel__title">
+            <i class="fa-solid fa-truck-fast"></i>
+            <span>Pedidos enviados recientemente (@Model.OrdenesEnviadas.Count)<small>Ventas acumuladas: @Model.VentasTotalesCop.ToCop()</small></span>
+        </h2>
+    </div>
+    <div class="panel__body panel__body--flush">
+        @if (Model.OrdenesEnviadas.Count == 0)
+        {
+            <div class="p-4">
+                <p class="text-muted mb-0">Aún no se han despachado pedidos con comprobante anexado.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="gc-table table-cards">
+                    <thead>
+                        <tr>
+                            <th>Orden</th>
+                            <th>Cliente y dirección</th>
+                            <th>Delivery</th>
+                            <th>Total</th>
+                            <th>Estado</th>
+                            <th class="text-end">Comprobante anexado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var env in Model.OrdenesEnviadas)
+                        {
+                            <tr>
+                                <td data-label="Orden">
+                                    <strong>@env.Codigo</strong>
+                                    <span class="cell-sub">Enviado: @(env.FechaEnvio?.ToString("dd/MM/yyyy HH:mm") ?? "-")</span>
+                                </td>
+                                <td data-label="Cliente">
+                                    <strong>@env.NombreCliente</strong>
+                                    <span class="cell-sub">@env.MesaODireccion</span>
+                                </td>
+                                <td data-label="Delivery">
+                                    @(env.Repartidor is null ? "-" : $"{env.Repartidor.Nombre} ({env.Repartidor.Telefono})")
+                                </td>
+                                <td data-label="Total"><strong>@env.TotalFormateado</strong></td>
+                                <td data-label="Estado"><span class="@env.Estado.BadgeClass()">@env.Estado.ToDisplayName()</span></td>
+                                <td class="text-end" data-label="Comprobante">
+                                    @if (!string.IsNullOrWhiteSpace(env.ComprobanteAnexadoRuta))
+                                    {
+                                        <a href="@env.ComprobanteAnexadoRuta" target="_blank" class="btn btn-ghost btn-sm">
+                                            <i class="fa-solid fa-file-pdf"></i> Ver anexo PDF
+                                        </a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>

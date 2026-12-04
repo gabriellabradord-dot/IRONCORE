@@ -4,7 +4,6 @@
 (function () {
     "use strict";
 
-    /* ---------- Menú hamburguesa glass ---------- */
     function initFightMenu() {
         const btn = document.getElementById("fightMenuBtn");
         const menu = document.getElementById("fightMenu");
@@ -34,7 +33,6 @@
         document.addEventListener("keydown", function (e) { if (e.key === "Escape" && menu.classList.contains("is-open")) close(); });
     }
 
-    /* ---------- Scroll reveal / punch-in ---------- */
     function initReveal() {
         const selector = [
             ".stat-card", ".panel", ".equipment-card", ".detail-hero",
@@ -64,7 +62,6 @@
         nodes.forEach(function (el) { if (!el.classList.contains("is-visible")) io.observe(el); });
     }
 
-    /* ---------- Preview de imágenes de equipos ---------- */
     function initImagePreview() {
         const input = document.querySelector("[data-image-input]");
         const preview = document.querySelector("[data-image-preview]");
@@ -113,63 +110,6 @@
         });
     }
 
-    /* ---------- Validación de fecha duplicada (mantenimientos) ---------- */
-    function initMaintenanceForm() {
-        const form = document.querySelector("[data-maintenance-form]");
-        if (!form) return;
-
-        const equipo = form.querySelector('[name="Mantenimiento.EquipoId"]');
-        const fecha = form.querySelector('[name="Mantenimiento.Fecha"]');
-        const id = form.querySelector('[name="Mantenimiento.Id"]');
-        const feedback = form.querySelector("[data-date-feedback]");
-        const submit = form.querySelector('[data-submit-maintenance]');
-        if (!equipo || !fecha || !feedback) return;
-
-        let controller = null;
-        let duplicated = false;
-
-        function setState(type, message) {
-            feedback.hidden = false;
-            feedback.className = "alert mt-3 mb-0 alert-" + type;
-            feedback.innerHTML =
-                '<i class="fa-solid ' +
-                (type === "success" ? "fa-circle-check" : type === "danger" ? "fa-circle-xmark" : "fa-circle-info") +
-                '"></i><span>' + message + "</span>";
-            duplicated = type === "danger";
-            if (submit) submit.disabled = duplicated;
-            fecha.classList.toggle("input-validation-error", duplicated);
-        }
-        function clearState() {
-            feedback.hidden = true; feedback.innerHTML = "";
-            duplicated = false;
-            if (submit) submit.disabled = false;
-            fecha.classList.remove("input-validation-error");
-        }
-        async function validateDate() {
-            if (!equipo.value || !fecha.value) { clearState(); return; }
-            if (controller) controller.abort();
-            controller = new AbortController();
-            const params = new URLSearchParams({ equipoId: equipo.value, fecha: fecha.value });
-            if (id && id.value) params.set("id", id.value);
-            setState("info", "Verificando disponibilidad de la fecha…");
-            try {
-                const response = await fetch("/api/mantenimientos/validar-fecha?" + params.toString(), {
-                    signal: controller.signal, headers: { Accept: "application/json" }
-                });
-                if (!response.ok) { clearState(); return; }
-                const data = await response.json();
-                data.disponible ? setState("success", "Fecha disponible para este equipo.")
-                                : setState("danger", data.mensaje || "Ese equipo ya tiene un mantenimiento en esta fecha.");
-            } catch (error) { if (error.name !== "AbortError") clearState(); }
-        }
-
-        equipo.addEventListener("change", validateDate);
-        fecha.addEventListener("change", validateDate);
-        form.addEventListener("submit", function (event) { if (duplicated) { event.preventDefault(); fecha.focus(); } });
-        if (form.dataset.checkOnLoad === "true") validateDate();
-    }
-
-    /* ---------- Confirmación acciones destructivas ---------- */
     function initConfirmations() {
         document.querySelectorAll("[data-confirm]").forEach(function (el) {
             el.addEventListener("click", function (e) {
@@ -178,7 +118,6 @@
         });
     }
 
-    /* ---------- Auto-cierre alertas ---------- */
     function initAlerts() {
         document.querySelectorAll(".alert-auto, .alert-rocky--success").forEach(function (alert) {
             window.setTimeout(function () {
@@ -189,7 +128,6 @@
         });
     }
 
-    /* ---------- Contadores dashboard ---------- */
     function initCounters() {
         const counters = document.querySelectorAll("[data-count]");
         if (!counters.length) return;
@@ -207,23 +145,44 @@
         });
     }
 
-    function initCharacterCounter() {
-        const textarea = document.querySelector("[data-char-count]");
-        const output = document.querySelector("[data-char-output]");
-        if (!textarea || !output) return;
-        const max = textarea.getAttribute("maxlength") || 500;
-        function update() { output.textContent = textarea.value.length + " / " + max; }
-        textarea.addEventListener("input", update); update();
+    function initPagoTarjeta() {
+        const contenedor = document.getElementById("datosTarjeta");
+        const efectivo = document.getElementById("pagoEfectivo");
+        const tarjeta = document.getElementById("pagoTarjeta");
+        const generar = document.getElementById("generarEjemplo");
+        if (!contenedor || !efectivo || !tarjeta) return;
+
+        function actualizar() {
+            contenedor.hidden = !tarjeta.checked;
+        }
+
+        efectivo.addEventListener("change", actualizar);
+        tarjeta.addEventListener("change", actualizar);
+        actualizar();
+
+        if (generar) {
+            generar.addEventListener("click", function () {
+                const numero = document.getElementById("tarjetaNumero");
+                const titular = document.getElementById("tarjetaTitular");
+                const vence = document.getElementById("tarjetaVencimiento");
+                const cvv = document.getElementById("tarjetaCvv");
+                if (numero) numero.value = "4242 4242 4242 4242";
+                if (titular) titular.value = "Cliente de Prueba";
+                if (vence) vence.value = "12/30";
+                if (cvv) cvv.value = "123";
+                tarjeta.checked = true;
+                actualizar();
+            });
+        }
     }
 
     document.addEventListener("DOMContentLoaded", function () {
         initFightMenu();
         initReveal();
         initImagePreview();
-        initMaintenanceForm();
         initConfirmations();
         initAlerts();
         initCounters();
-        initCharacterCounter();
+        initPagoTarjeta();
     });
 })();

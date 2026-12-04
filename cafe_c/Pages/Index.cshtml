@@ -2,276 +2,114 @@
 @model IndexModel
 @{
     ViewData["Title"] = "CAFÉCORE";
-    ViewData["Eyebrow"] = "Café colombiano · Tienda y operación";
-    var cultura = new System.Globalization.CultureInfo("es-CO");
+    ViewData["Eyebrow"] = "Bienvenido · Tostión Colombiana Fresca";
 }
 
-<section class="hero">
-    <span class="hero__date"><i class="fa-regular fa-calendar"></i> @(DateTime.Today.ToString("dddd, d 'de' MMMM", cultura))</span>
-    <div class="hero__content">
-        <span class="hero__tag"><i class="fa-solid fa-mug-hot"></i> Tostión fresca · Precios en COP</span>
-        <h2>Café de origen,<br /><span>recién servido.</span></h2>
-        <p>Explora nuestra carta de cafés especiales del Huila y Nariño, panadería colombiana y métodos artesanales. Arma tu pedido en línea o gestiona el taller técnico desde un solo lugar.</p>
-        <div class="hero__actions">
-            <a asp-page="/Tienda/Index" class="btn btn-accent btn-lg">
-                <i class="fa-solid fa-store"></i> Explorar catálogo
-            </a>
-            <a asp-page="/Carrito/Index" class="btn btn-ghost btn-lg">
-                <i class="fa-solid fa-cart-shopping"></i> Ver mi carrito
-            </a>
-            @if (User.Identity?.IsAuthenticated == true)
-            {
-                <a asp-page="/Admin/Productos/Index" class="btn btn-ghost btn-lg">
-                    <i class="fa-solid fa-boxes-stacked"></i> Admin Productos
-                </a>
-            }
-        </div>
+<!-- Carrusel principal de anuncios de café -->
+<div id="heroAnunciosCarousel" class="carousel slide promo-carousel mb-5" data-bs-ride="carousel" data-bs-interval="5000">
+    <div class="carousel-indicators">
+        <button type="button" data-bs-target="#heroAnunciosCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Anuncio 1"></button>
+        <button type="button" data-bs-target="#heroAnunciosCarousel" data-bs-slide-to="1" aria-label="Anuncio 2"></button>
+        <button type="button" data-bs-target="#heroAnunciosCarousel" data-bs-slide-to="2" aria-label="Anuncio 3"></button>
+        <button type="button" data-bs-target="#heroAnunciosCarousel" data-bs-slide-to="3" aria-label="Anuncio 4"></button>
     </div>
-</section>
 
-<section class="stat-grid" aria-label="Indicadores principales">
-    <article class="stat-card stat-card--orange">
-        <div class="stat-card__top">
-            <span class="stat-card__icon"><i class="fa-solid fa-mug-saucer"></i></span>
-            <span class="stat-card__trend"><i class="fa-solid fa-tags"></i> Carta activa</span>
+    <div class="carousel-inner">
+        <div class="carousel-item active">
+            <div class="promo-slide" style="--slide-img:url('https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1600&q=80')">
+                <div class="promo-slide__content">
+                    <span class="hero__tag"><i class="fa-solid fa-mug-hot"></i> Temporada de Origen</span>
+                    <h2>Cafés recién extraídos<br /><span>a tu medida</span></h2>
+                    <p>Elige tamaño a escala, tipo de leche (entera, descremada o de soya), toque de vainilla y personaliza tu bebida al instante.</p>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <a asp-page="/Bebidas/Index" class="btn btn-accent btn-lg"><i class="fa-solid fa-mug-hot"></i> Ir a Bebidas</a>
+                        <a asp-page="/Orden/Index" class="btn btn-ghost btn-lg"><i class="fa-solid fa-receipt"></i> Ver La Orden</a>
+                    </div>
+                </div>
+            </div>
         </div>
-        <p class="stat-card__value" data-count="@Model.TotalProductos">@Model.TotalProductos</p>
-        <span class="stat-card__label">Productos disponibles</span>
-        <div class="stat-card__foot"><i class="fa-solid fa-layer-group"></i> @Model.TotalCategorias categorías activas</div>
-    </article>
 
-    <article class="stat-card stat-card--neon">
-        <div class="stat-card__top">
-            <span class="stat-card__icon"><i class="fa-solid fa-receipt"></i></span>
-            <span class="stat-card__trend stat-card__trend--up"><i class="fa-solid fa-peso-sign"></i> COP</span>
+        <div class="carousel-item">
+            <div class="promo-slide" style="--slide-img:url('https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=1600&q=80')">
+                <div class="promo-slide__content">
+                    <span class="hero__tag"><i class="fa-solid fa-bread-slice"></i> Recién salido del horno</span>
+                    <h2>Panadería artesanal,<br /><span>pasteles y postres</span></h2>
+                    <p>Pandebonos, croissants laminados —pídelos calientes o al ambiente—, tortas húmedas de cacao y cheesecakes frutales.</p>
+                    <a asp-page="/Panaderia/Index" class="btn btn-accent btn-lg"><i class="fa-solid fa-bread-slice"></i> Explorar Panadería</a>
+                </div>
+            </div>
         </div>
-        <p class="stat-card__value" data-count="@Model.TotalPedidos">@Model.TotalPedidos</p>
-        <span class="stat-card__label">Pedidos registrados</span>
-        <div class="stat-card__foot"><i class="fa-solid fa-bolt"></i> Atención en mesa o entrega</div>
-    </article>
 
-    <article class="stat-card stat-card--amber">
-        <div class="stat-card__top">
-            <span class="stat-card__icon"><i class="fa-solid fa-circle-check"></i></span>
-            <span class="stat-card__trend stat-card__trend--up"><i class="fa-solid fa-arrow-trend-up"></i> @Model.PorcentajeOperativo%</span>
+        <div class="carousel-item">
+            <div class="promo-slide" style="--slide-img:url('https://images.unsplash.com/photo-1447933601403-0c6688de566e?auto=format&fit=crop&w=1600&q=80')">
+                <div class="promo-slide__content">
+                    <span class="hero__tag"><i class="fa-solid fa-bag-shopping"></i> Cosecha Especial</span>
+                    <h2>Café en grano para<br /><span>preparar en casa</span></h2>
+                    <p>Bolsas de 250 g, 500 g y 1 kg del Huila, Nariño y Quindío con promociones especiales por gramaje.</p>
+                    <a asp-page="/CafeGrano/Index" class="btn btn-accent btn-lg"><i class="fa-solid fa-bag-shopping"></i> Ver Café-Grano</a>
+                </div>
+            </div>
         </div>
-        <p class="stat-card__value" data-count="@Model.Operativos">@Model.Operativos</p>
-        <span class="stat-card__label">Equipos operativos</span>
-        <div class="stat-card__foot"><i class="fa-solid fa-user-gear"></i> @Model.TotalEquipos en inventario · @Model.TotalTecnicos técnicos</div>
-    </article>
 
-    <article class="stat-card stat-card--blue">
-        <div class="stat-card__top">
-            <span class="stat-card__icon"><i class="fa-solid fa-screwdriver-wrench"></i></span>
-            <span class="stat-card__trend"><i class="fa-solid fa-calendar"></i> @Model.MantenimientosMes este mes</span>
-        </div>
-        <p class="stat-card__value" data-count="@Model.Pendientes">@Model.Pendientes</p>
-        <span class="stat-card__label">Mantenimientos pendientes</span>
-        <div class="stat-card__foot"><i class="fa-solid fa-list-check"></i> @Model.TotalMantenimientos servicios históricos</div>
-    </article>
-</section>
-
-<section class="mb-4">
-    <div class="page-head">
-        <div>
-            <h2>Categorías de la carta</h2>
-            <p>Filtra directamente por el tipo de bebida o acompañamiento que prefieras.</p>
-        </div>
-        <div class="page-head__actions">
-            <a asp-page="/Tienda/Index" class="btn btn-ghost btn-sm">Ver carta completa <i class="fa-solid fa-arrow-right"></i></a>
+        <div class="carousel-item">
+            <div class="promo-slide" style="--slide-img:url('https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=1600&q=80')">
+                <div class="promo-slide__content">
+                    <span class="hero__tag"><i class="fa-solid fa-snowflake"></i> Refrescantes 18 Horas</span>
+                    <h2>Cold Brew & Frappés<br /><span>con panela orgánica</span></h2>
+                    <p>Infusiones lentas en frío y granizados de mocha oscuro listos para añadir a tu orden o comprar al instante.</p>
+                    <a asp-page="/Bebidas/Index" class="btn btn-accent btn-lg"><i class="fa-solid fa-glass-water"></i> Pedir bebida fría</a>
+                </div>
+            </div>
         </div>
     </div>
 
-    <div class="category-pills">
-        <a asp-page="/Tienda/Index" class="category-pill is-active">
-            <i class="fa-solid fa-border-all"></i>
-            <span>Todos</span>
-        </a>
-        @foreach (var cat in Model.CategoriasActivas)
-        {
-            <a asp-page="/Tienda/Index" asp-route-CategoriaId="@cat.Id" class="category-pill">
-                <i class="@cat.Icono"></i>
-                <span>@cat.Nombre</span>
-                <span class="category-pill__count">(@cat.Productos.Count(p => p.Disponible))</span>
-            </a>
-        }
-    </div>
-</section>
+    <button class="carousel-control-prev" type="button" data-bs-target="#heroAnunciosCarousel" data-bs-slide="prev" aria-label="Anterior">
+        <span class="carousel-control-prev-icon"></span>
+    </button>
+    <button class="carousel-control-next" type="button" data-bs-target="#heroAnunciosCarousel" data-bs-slide="next" aria-label="Siguiente">
+        <span class="carousel-control-next-icon"></span>
+    </button>
+</div>
 
+<!-- 3 Puertas de entrada a las secciones del menú -->
 <section class="mb-5">
     <div class="page-head">
         <div>
-            <h2>Especialidades de la casa</h2>
-            <p>Selección destacada por nuestros baristas con precios en pesos colombianos (COP).</p>
-        </div>
-        <div class="page-head__actions">
-            <a asp-page="/Tienda/Index" class="btn btn-accent btn-sm"><i class="fa-solid fa-store"></i> Ir al catálogo</a>
+            <h2>Elige tu sección favorita</h2>
+            <p>Abre el menú hamburguesa en cualquier momento o ingresa directo a nuestras tres barras especializadas.</p>
         </div>
     </div>
 
-    @if (Model.ProductosDestacados.Count == 0)
-    {
-        <div class="panel">
-            <div class="empty-state">
-                <span class="empty-state__icon"><i class="fa-solid fa-mug-hot"></i></span>
-                <h3>Aún no hay productos destacados</h3>
-                <p>Agrega productos desde el panel de administración para mostrarlos aquí.</p>
-                <a asp-page="/Admin/Productos/Index" class="btn btn-accent btn-sm">Ir a administración</a>
-            </div>
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <a asp-page="/Panaderia/Index" class="section-portal-card" style="--portal-img:url('https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=80')">
+                <div class="section-portal-card__overlay">
+                    <span class="chip"><i class="fa-solid fa-bread-slice"></i> Sección 01</span>
+                    <h3>Panadería</h3>
+                    <p>Panes calientes o al ambiente, pasteles húmedos y postres con selección de sabores.</p>
+                    <span class="btn btn-accent btn-sm align-self-start">Entrar a Panadería →</span>
+                </div>
+            </a>
         </div>
-    }
-    else
-    {
-        <div class="equipment-grid">
-            @foreach (var prod in Model.ProductosDestacados)
-            {
-                <article class="equipment-card">
-                    <div class="equipment-card__media">
-                        <img src="@prod.ImagenUrlOrDefault" alt="@prod.Nombre" data-img-fallback decoding="async" />
-                        <span class="badge-state @(prod.EstaDisponible ? "badge-state--ok" : "badge-state--danger") equipment-card__badge">
-                            @(prod.EstaDisponible ? $"Stock: {prod.Stock}" : "Agotado")
-                        </span>
-                    </div>
-                    <div class="equipment-card__body">
-                        <span class="equipment-card__brand">@(prod.Categoria?.Nombre ?? "Cafetería")</span>
-                        <h3 class="equipment-card__name">
-                            <a asp-page="/Tienda/Detalle" asp-route-id="@prod.Id">@prod.Nombre</a>
-                        </h3>
-                        <p class="product-desc">@prod.Descripcion</p>
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <span class="price-tag">@prod.PrecioFormateado</span>
-                        </div>
-                        <div class="equipment-card__actions">
-                            <a asp-page="/Tienda/Detalle" asp-route-id="@prod.Id" class="btn btn-ghost btn-sm">Ver detalle</a>
-                            @if (prod.EstaDisponible)
-                            {
-                                <form method="post" asp-page="/Tienda/Index" asp-page-handler="AgregarCarrito" class="m-0">
-                                    <input type="hidden" name="productoId" value="@prod.Id" />
-                                    <input type="hidden" name="cantidad" value="1" />
-                                    <input type="hidden" name="returnUrl" value="/Index" />
-                                    <button type="submit" class="btn btn-accent btn-sm">
-                                        <i class="fa-solid fa-cart-plus"></i> Agregar
-                                    </button>
-                                </form>
-                            }
-                        </div>
-                    </div>
-                </article>
-            }
+        <div class="col-lg-4">
+            <a asp-page="/Bebidas/Index" class="section-portal-card" style="--portal-img:url('https://images.unsplash.com/photo-1572442388796-11668a67e53d?auto=format&fit=crop&w=900&q=80')">
+                <div class="section-portal-card__overlay">
+                    <span class="chip"><i class="fa-solid fa-mug-hot"></i> Sección 02</span>
+                    <h3>Bebidas</h3>
+                    <p>Tamaños a escala, azúcar, vainilla y tipo de leche (entera, descremada o de soya).</p>
+                    <span class="btn btn-accent btn-sm align-self-start">Entrar a Bebidas →</span>
+                </div>
+            </a>
         </div>
-    }
+        <div class="col-lg-4">
+            <a asp-page="/CafeGrano/Index" class="section-portal-card" style="--portal-img:url('https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=900&q=80')">
+                <div class="section-portal-card__overlay">
+                    <span class="chip"><i class="fa-solid fa-bag-shopping"></i> Sección 03</span>
+                    <h3>Café-Grano</h3>
+                    <p>Bolsas de origen con selector visual a escala (250 g, 500 g y 1 kg) y promociones.</p>
+                    <span class="btn btn-accent btn-sm align-self-start">Entrar a Café-Grano →</span>
+                </div>
+            </a>
+        </div>
+    </div>
 </section>
-
-<div class="dashboard-asym mb-4">
-    <div class="dashboard-asym__main">
-        <section class="panel h-100">
-            <div class="panel__head">
-                <h2 class="panel__title">
-                    <i class="fa-solid fa-clock-rotate-left"></i>
-                    <span>Actividad reciente del taller<small>Últimos mantenimientos preventivos</small></span>
-                </h2>
-                <a asp-page="/Mantenimientos/Index" class="btn btn-ghost btn-sm">
-                    Ver taller <i class="fa-solid fa-arrow-right"></i>
-                </a>
-            </div>
-            <div class="panel__body panel__body--flush">
-                @if (Model.MantenimientosRecientes.Count == 0)
-                {
-                    <div class="empty-state">
-                        <span class="empty-state__icon"><i class="fa-solid fa-clipboard-list"></i></span>
-                        <h3>Sin mantenimientos registrados</h3>
-                        <p>Inicia sesión como administrador para programar servicios preventivos.</p>
-                    </div>
-                }
-                else
-                {
-                    <div class="table-wrap">
-                        <table class="gc-table table-cards">
-                            <thead>
-                                <tr>
-                                    <th>Equipo</th>
-                                    <th>Tipo</th>
-                                    <th>Técnico</th>
-                                    <th>Fecha</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var item in Model.MantenimientosRecientes)
-                                {
-                                    <tr>
-                                        <td data-label="Equipo">
-                                            <div class="cell-title">
-                                                <img class="table-thumb" src="@(item.Equipo?.ImagenUrlOrDefault)" alt="@item.Equipo?.Nombre" data-img-fallback loading="lazy" />
-                                                <div>
-                                                    @item.Equipo?.Nombre
-                                                    <span class="cell-sub">@item.Equipo?.Marca</span>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td data-label="Tipo"><span class="@item.Tipo.BadgeClass()">@item.Tipo.ToDisplayName()</span></td>
-                                        <td data-label="Técnico">@item.Tecnico?.Nombre</td>
-                                        <td class="cell-date" data-label="Fecha">
-                                            @(item.Fecha.ToString("dd MMM yyyy"))
-                                            <span class="cell-sub">@(item.Fecha >= DateTime.Today ? "Programado" : "Completado")</span>
-                                        </td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                }
-            </div>
-        </section>
-    </div>
-
-    <div class="dashboard-asym__side">
-        <section class="panel h-100">
-            <div class="panel__head">
-                <h2 class="panel__title">
-                    <i class="fa-solid fa-chart-pie"></i>
-                    <span>Estado de equipos<small>Disponibilidad operativa</small></span>
-                </h2>
-            </div>
-            <div class="panel__body">
-                <div class="legend-row">
-                    <span class="legend-row__label"><span class="legend-dot" style="--dot: var(--success);"></span> Operativos</span>
-                    <span class="legend-row__value">@Model.Operativos</span>
-                </div>
-                <div class="progress-gc mt-2 mb-3">
-                    <div class="progress-gc__bar" style="width:@(Model.PorcentajeOperativo)%; --bar-color: var(--success);"></div>
-                </div>
-
-                <div class="legend-row">
-                    <span class="legend-row__label"><span class="legend-dot" style="--dot: #ffb23d;"></span> En mantenimiento</span>
-                    <span class="legend-row__value">@Model.EnMantenimiento</span>
-                </div>
-                <div class="progress-gc mt-2 mb-3">
-                    <div class="progress-gc__bar" style="width:@(Model.PorcentajeMantenimiento)%; --bar-color: #ffb23d;"></div>
-                </div>
-
-                <div class="legend-row">
-                    <span class="legend-row__label"><span class="legend-dot" style="--dot: #e05260;"></span> Fuera de servicio</span>
-                    <span class="legend-row__value">@Model.FueraDeServicio</span>
-                </div>
-                <div class="progress-gc mt-2">
-                    <div class="progress-gc__bar" style="width:@(Model.PorcentajeFueraServicio)%; --bar-color: #e05260;"></div>
-                </div>
-
-                <div class="mt-4 pt-3" style="border-top:1px dashed var(--border);">
-                    <div class="summary-item">
-                        <span>Mantenimientos este mes</span>
-                        <strong>@Model.MantenimientosMes</strong>
-                    </div>
-                    <div class="summary-item">
-                        <span>Servicios programados</span>
-                        <strong>@Model.Pendientes</strong>
-                    </div>
-                    <div class="summary-item">
-                        <span>Técnicos disponibles</span>
-                        <strong>@Model.TotalTecnicos</strong>
-                    </div>
-                </div>
-            </div>
-        </section>
-    </div>
-</div>
