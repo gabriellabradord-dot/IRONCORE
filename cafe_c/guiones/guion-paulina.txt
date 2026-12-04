@@ -1,103 +1,93 @@
 GUION — PAULINA
-Tema: base de datos: modelo, migraciones SQL, seeders y mapeo en C# con EF Core
+Tema: base de datos: modelo, migraciones SQL, seeders y mapeo EF Core
 Duración: 5:00
-Reparto: Gabriel = backend; Paulina = base de datos y migraciones; Miguel = lógica de negocio y estructura Razor.
-Nota: los números de línea corresponden a esta copia del proyecto.
+Reparto: Gabriel = backend; Paulina = base de datos y migraciones; Miguel = negocio y Razor.
+Nota: las líneas corresponden a esta copia del proyecto.
 
 PREPARACIÓN
 Proyecto: /home/gabriel/Proyectos/IRONCORE/cafe_c
-Abrir: database/schema.sql, la carpeta database/migrations, database/migrate.sh, database/seeders/002_productos_seeder.sql, database/seeders/003_usuarios_y_tokens_seeder.sql, database/seeders/007_pedidos_seeder.sql y Data/CafeDbContext.cs.
-Tener una terminal con “sqlite3 database/cafeteria.sqlite”.
-No ejecutar “--fresh” durante la demo: borra la base. Para la demostración usar solo consultas de lectura.
+Abrir: database/schema.sql, database/migrations, database/migrate.sh, database/seeders/002_productos_seeder.sql, 003_usuarios_y_tokens_seeder.sql, 007_pedidos_seeder.sql y Data/CafeDbContext.cs.
+Terminal: “sqlite3 database/cafeteria.sqlite”.
+No ejecutar “--fresh” en la demo: borra la base. Usar solo consultas de lectura.
 
 [0:00–0:15] PRESENTACIÓN
-Soy Paulina y me encargo de la base de datos. Voy a mostrar el modelo, las migraciones SQL, los seeders y cómo ese modelo se mapea en C# con Entity Framework Core. Gabriel explica el backend; Miguel, la lógica del negocio y las páginas Razor.
+Soy Paulina y me encargo de la base de datos. Voy a mostrar el modelo, las migraciones SQL, los seeders y el mapeo en C# con EF Core. Gabriel explica el backend; Miguel, la lógica del negocio y Razor.
 
-[0:15–1:15] BLOQUE 1: EL MODELO Y EL ORDEN DE LAS MIGRACIONES
-Abro database/migrations. Hay diez archivos numerados; el orden importa porque las claves foráneas necesitan que exista la tabla padre:
-- 001 Categorias.
-- 002 Productos.
-- 003 Usuarios y TokensAcceso.
-- 004 StockMarcasCafe.
-- 005 GastosMensuales.
-- 006 Repartidores.
-- 007 OrdenesCliente y DetallesOrdenCliente.
-- 008 Pedidos.
-- 009 DetallesPedido.
-- 010 NotificacionesPedido.
+[0:15–1:10] MODELO Y ORDEN DE MIGRACIONES
+Abro database/migrations. Hay diez archivos numerados y el orden importa porque las claves foráneas necesitan la tabla padre:
+001 Categorias; 002 Productos; 003 Usuarios y TokensAcceso; 004 StockMarcasCafe; 005 GastosMensuales; 006 Repartidores; 007 OrdenesCliente y DetallesOrdenCliente; 008 Pedidos; 009 DetallesPedido; 010 NotificacionesPedido.
+database/schema.sql, líneas 1 a 265, es la versión consolidada; las migraciones individuales son las que reconstruyen paso a paso.
+En 001, líneas 4 a 16: Id autoincremental, Seccion limitada a panaderia, bebidas o cafe-grano, Activa solo 0 o 1 y tres índices, dos únicos.
+En 002, líneas 4 a 25: CategoriaId obligatorio, precio mayor o igual a 500 en la línea 12, stock no negativo en la 13 y clave foránea con ON DELETE RESTRICT en las 19 a 21.
 
-database/schema.sql, líneas 1 a 265, es la versión consolidada para leer todo de corrido; las migraciones seguras son los archivos individuales.
-En 001, líneas 4 a 16: Id autoincremental, Seccion limitada a panaderia, bebidas o cafe-grano, Activa solo 0 o 1 y tres índices, dos de ellos únicos.
-En 002, líneas 4 a 25: Productos tiene CategoriaId obligatorio, precio mayor o igual a 500 en la línea 12, stock no negativo en la 13, banderas 0/1 y la clave foránea a Categorias con ON DELETE RESTRICT en las líneas 19 a 21.
-
-[1:15–2:15] BLOQUE 2: LAS TABLAS QUE CUENTAN LA HISTORIA
+[1:10–2:10] TABLAS PRINCIPALES
 Abro 003_create_usuarios_y_tokens_table.sql.
-- Líneas 4 a 16: Usuarios con correo y usuario únicos; el rol solo puede ser Administrador o Cliente.
-- Líneas 18 a 39: TokensAcceso. Las líneas 23 a 26 obligan a que un administrador sea ADMIN_PRIVILEGIADO y un cliente CLIENTE_TIENDA. Las líneas 28 a 31 exigen ClaveFirma para el administrador y la prohíben para el cliente. Es una regla en la base, no solo en el código.
+- Líneas 4 a 16: Usuarios con correo y usuario únicos; rol solo Administrador o Cliente.
+- Líneas 18 a 39: TokensAcceso. Las 23 a 26 obligan a ADMIN_PRIVILEGIADO o CLIENTE_TIENDA; las 28 a 31 exigen ClaveFirma al admin y la prohíben al cliente. Es una regla de la base, no solo del código.
 - Líneas 41 y 42: token único e índice por usuario.
 
 Abro 007_create_ordenes_cliente_table.sql.
-- Líneas 5 a 20: OrdenesCliente guarda el borrador que el cliente arma. La línea 9 lo deja en “EnArmado” o “Confirmada”; las líneas 10 a 14 guardan los subtotales, impuesto y total; las líneas 17 a 19 enlazan el usuario y, si se borra, dejan el campo en nulo.
-- Líneas 25 a 41: DetallesOrdenCliente. La línea 32 limita el comentario a 120 caracteres y la 34 exige cantidad mayor que cero. Las líneas 35 a 40 definen las dos claves foráneas.
+- Líneas 5 a 20: OrdenesCliente guarda el borrador. La línea 9 lo deja “EnArmado” o “Confirmada”; las 10 a 14 guardan subtotales, impuesto y total; las 17 a 19 enlazan el usuario y lo dejan en nulo si se borra.
+- Líneas 25 a 41: DetallesOrdenCliente. La línea 32 limita el comentario a 120 y la 34 exige cantidad mayor que cero.
 
 Abro 008_create_pedidos_table.sql.
 - Línea 7: NumeroLlegada es el turno operativo, distinto del Id.
 - Línea 8: Codigo es el identificador público.
-- Línea 13: la modalidad solo puede ser EnMesa, ParaLlevar o Domicilio.
-- Líneas 15 y 16: método de pago y estado de pago con CHECK.
-- Línea 19: el estado solo admite Pendiente, Aceptada, Confirmada, Enviado, Entregado o Cancelado.
-- Líneas 20 a 24: subtotales, impuesto y total nunca negativos.
-- Líneas 31 a 39: Pedidos se conecta con OrdenesCliente con RESTRICT, y con Usuarios y Repartidores con SET NULL para no perder la historia.
-- Líneas 42 a 47: OrderClienteId, Codigo y NumeroLlegada son únicos; además hay índices por usuario, repartidor y estado con número de llegada.
+- Línea 13: modalidad EnMesa, ParaLlevar o Domicilio.
+- Líneas 15 y 16: método y estado de pago con CHECK.
+- Línea 19: estado Pendiente, Aceptada, Confirmada, Enviado, Entregado o Cancelado.
+- Líneas 20 a 24: subtotales, impuesto y total no negativos.
+- Líneas 31 a 39: OrdenCliente con RESTRICT; Usuario y Repartidor con SET NULL para conservar la historia.
+- Líneas 42 a 47: OrderClienteId, Codigo y NumeroLlegada únicos; índices por usuario, repartidor y estado con llegada.
 
-En 009, líneas 4 a 23, están los items confirmados; la línea 11 repite el límite de 120 y la 13 exige cantidad positiva. En 010, líneas 4 a 23, están las notificaciones; la línea 9 solo permite Aceptada, Confirmada o Enviada.
+En 009, líneas 4 a 23, están los items confirmados; la 11 repite el límite de 120 y la 13 exige cantidad positiva. En 010, líneas 4 a 23, están las notificaciones; la 9 solo permite Aceptada, Confirmada o Enviada.
 
-[2:15–3:00] BLOQUE 3: RECONSTRUIR Y SEMBRAR
+[2:10–2:55] RECONSTRUIR Y SEMBRAR
 Abro database/migrate.sh.
-- Líneas 13 a 16: si se pasa “--fresh”, elimina cafeteria.sqlite, su -shm y su -wal.
-- Líneas 18 a 22: recorre migrations/*.sql en orden y los ejecuta con sqlite3.
-- Líneas 24 a 28: después ejecuta seeders/*.sql en orden.
+- Líneas 13 a 16: “--fresh” elimina cafeteria.sqlite, su -shm y su -wal.
+- Líneas 18 a 22: ejecuta migrations/*.sql en orden con sqlite3.
+- Líneas 24 a 28: ejecuta seeders/*.sql en orden.
 - Línea 30: deja la base lista para DBeaver.
 
-Los seeders cargan datos reales de demostración:
-- 002_productos_seeder.sql, líneas 4 a 105: 22 productos repartidos en las tres secciones.
-- 003_usuarios_y_tokens_seeder.sql, líneas 6 a 9: tres usuarios iniciales; el administrador es admindelcofe@gmail.com. Las líneas 11 a 30 crean los tokens: el admin “adm_shield_cafecore_master_2026” y los clientes “cli_tienda_camila_demo_2026” y “cli_tienda_mateo_demo_2026”.
-- 007_pedidos_seeder.sql, líneas 5 a 24: tres órdenes confirmadas y una en borrador, con sus detalles. Las líneas 27 a 54 crean tres pedidos y las 56 a 64 sus detalles. Las líneas 66 a 71 crean las notificaciones de seguimiento.
+Seeders:
+- 002_productos_seeder.sql, líneas 4 a 105: 22 productos en las tres secciones.
+- 003_usuarios_y_tokens_seeder.sql, líneas 6 a 9: tres usuarios iniciales; el admin es admindelcofe@gmail.com. Las 11 a 30 crean “adm_shield_cafecore_master_2026”, “cli_tienda_camila_demo_2026” y “cli_tienda_mateo_demo_2026”.
+- 007_pedidos_seeder.sql, líneas 5 a 24: tres órdenes confirmadas y una en borrador. Las 27 a 54 crean tres pedidos; las 56 a 64 sus detalles; las 66 a 71 las notificaciones.
 
-En esta copia, la base tiene 5 categorías, 22 productos, 10 repartidores, 10 marcas de café y 4 pedidos: los 3 del seeder más uno creado en una prueba. Los conteos pueden variar si ya se hicieron demos.
+En esta copia hay 5 categorías, 22 productos, 10 repartidores, 10 marcas de café y 4 pedidos: los 3 del seeder más uno de una prueba. Los conteos pueden variar si ya se hicieron demos.
 
-[3:00–4:00] BLOQUE 4: EL MAPEO EN C#
+[2:55–3:55] MAPEO EN C#
 Abro Data/CafeDbContext.cs.
 - Líneas 12 a 23: los DbSet son la puerta de entrada a cada tabla.
-- Líneas 25 a 29: OnModelCreating configura el modelo y detecta si el proveedor es SQLite.
-- Líneas 31 a 44: Categoria, con tabla, longitudes y los mismos índices únicos.
-- Líneas 46 a 68: Producto, con precio convertido a double en SQLite en las líneas 55 y 56, y la relación con Categoria con Restrict en las 64 a 67.
-- Líneas 70 a 84: Usuario; la línea 75 renombra la propiedad NombreUsuario a la columna “Usuario”; la 78 convierte el rol a texto.
-- Líneas 86 a 105: TokenAcceso; la línea 99 declara el token único y las 101 a 104 la relación en cascada con Usuario.
-- Líneas 128 a 142: GastoMensual, con categoria y monto convertidos.
-- Líneas 157 a 182: OrdenCliente, con los cinco decimales convertidos a double en las líneas 169 a 176.
-- Líneas 207 a 261: Pedido. La línea 209 apunta a “Pedidos”; las 212 a 222 definen obligatorios y conversiones a texto; las 230 a 237 convierten subtotales, impuesto y total; las 243 a 245 declaran los tres índices únicos; las 247 a 260 definen las relaciones con OrdenCliente, Usuario y Repartidor.
-- Líneas 263 a 306: DetallePedido y NotificacionPedido, con sus claves foráneas y borrados en cascada.
+- Líneas 25 a 29: OnModelCreating configura el modelo y detecta SQLite.
+- Líneas 31 a 44: Categoria, con longitudes e índices únicos.
+- Líneas 46 a 68: Producto; precio a double en SQLite en las 55 y 56; relación con Categoria con Restrict en las 64 a 67.
+- Líneas 70 a 84: Usuario; la 75 renombra NombreUsuario a la columna “Usuario”; la 78 convierte el rol a texto.
+- Líneas 86 a 105: TokenAcceso; token único en la 99 y cascada con Usuario en las 101 a 104.
+- Líneas 128 a 142: GastoMensual, con categoría y monto convertidos.
+- Líneas 157 a 182: OrdenCliente, con los cinco decimales a double en las 169 a 176.
+- Líneas 207 a 261: Pedido. La 209 apunta a “Pedidos”; las 212 a 222 definen obligatorios y conversiones a texto; las 230 a 237 convierten montos; las 243 a 245 declaran los tres índices únicos; las 247 a 260 definen las relaciones.
+- Líneas 263 a 306: DetallePedido y NotificacionPedido, con sus claves y cascadas.
 
-La regla es simple: si cambia el modelo SQL, cambia la migración y cambia el DbContext. SQLite no tiene decimal nativo; por eso los montos se convierten a double solo cuando el proveedor es SQLite.
+Regla: si cambia el modelo SQL, cambia la migración y cambia el DbContext. SQLite no tiene decimal nativo; por eso los montos se convierten a double solo en SQLite.
 
-[4:00–4:40] DEMOSTRACIÓN
-En la terminal ejecuto:
+[3:55–4:40] DEMOSTRACIÓN
+En la terminal:
 1. “sqlite3 -column -header database/cafeteria.sqlite”.
 2. “.tables” y muestro las 12 tablas.
 3. “PRAGMA foreign_keys;” para confirmar que está activo.
 4. “select count(*) from Productos;” y salen 22.
 5. “select count(*) from Repartidores;” y salen 10.
-6. “select Id, NumeroLlegada, Codigo, Estado, EstadoPago, TotalCop from Pedidos order by NumeroLlegada;” y muestro los pedidos con sus turnos y estados.
-7. “PRAGMA foreign_key_check;” y no debe devolver filas: no hay referencias rotas.
+6. “select Id, NumeroLlegada, Codigo, Estado, EstadoPago, TotalCop from Pedidos order by NumeroLlegada;” y muestro turnos y estados.
+7. “PRAGMA foreign_key_check;” no debe devolver filas: no hay referencias rotas.
 
-[4:40–5:00] PREGUNTAS TRAMPA Y CIERRE
+[4:40–5:00] PREGUNTAS Y CIERRE
 1. “¿Por qué no usar solo schema.sql?”
-   Porque schema.sql es la foto consolidada; las migraciones numeradas son las que reconstruyen la base paso a paso y en orden.
+   Porque schema.sql es la foto consolidada; las migraciones numeradas reconstruyen la base en orden.
 2. “¿Por qué NumeroLlegada es único?”
    Porque es el turno operativo que ve el administrador; el Id es interno y puede tener huecos.
 3. “¿Por qué unas relaciones son CASCADE y otras SET NULL?”
-   CASCADE se usa cuando el hijo no existe sin el padre, como los detalles de un pedido; SET NULL conserva la historia cuando se borra un usuario o repartidor.
+   CASCADE cuando el hijo no existe sin el padre, como los detalles; SET NULL conserva la historia si se borra un usuario o repartidor.
 4. “¿Por qué el pago se guarda como texto?”
    Para que en DBeaver se lea “Efectivo”, “Tarjeta” o “pago-contra-entrega”, y la base lo valide con CHECK.
 
