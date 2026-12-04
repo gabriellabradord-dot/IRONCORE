@@ -1,0 +1,182 @@
+---
+title: "CAFECORE · Modelo entidad-relacion completo (base real SQLite)"
+---
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#f3e5d3","primaryTextColor":"#2b1d14","primaryBorderColor":"#8b5e34","lineColor":"#8b5e34","secondaryColor":"#efe3d3","tertiaryColor":"#fffaf4","fontFamily":"Arial","fontSize":"14px"}}}%%
+erDiagram
+    Categorias {
+        INTEGER Id PK
+        TEXT Nombre
+        TEXT Slug
+        TEXT Seccion
+        TEXT Descripcion
+        TEXT Icono
+        INTEGER Activa
+    }
+
+    Productos {
+        INTEGER Id PK
+        INTEGER CategoriaId FK
+        TEXT Seccion
+        TEXT Subtipo
+        TEXT Nombre
+        TEXT Descripcion
+        TEXT SaboresDisponibles
+        NUMERIC PrecioCop
+        INTEGER Stock
+        INTEGER Disponible
+        INTEGER Destacado
+        INTEGER EsComboEspecial
+        TEXT ImagenUrl
+        TEXT FechaCreacion
+    }
+
+    Usuarios {
+        INTEGER Id PK
+        TEXT NombreCompleto
+        TEXT Usuario
+        TEXT Email
+        TEXT Contrasena
+        TEXT Rol
+        INTEGER Activo
+        TEXT FechaRegistro
+    }
+
+    TokensAcceso {
+        INTEGER Id PK
+        TEXT Token
+        INTEGER UsuarioId FK
+        TEXT Rol
+        TEXT TipoCredencial
+        TEXT PermisosAsignados
+        TEXT ClaveFirma
+        TEXT Descripcion
+        INTEGER Activo
+        TEXT FechaCreacion
+        TEXT FechaExpiracion
+    }
+
+    StockMarcasCafe {
+        INTEGER Id PK
+        TEXT Marca
+        TEXT Origen
+        TEXT TipoTostion
+        NUMERIC StockKilos
+        INTEGER BolsasDisponibles
+        NUMERIC CostoKiloCop
+        INTEGER Disponible
+        TEXT UltimaReposicion
+    }
+
+    GastosMensuales {
+        INTEGER Id PK
+        INTEGER Anio
+        INTEGER Mes
+        TEXT Concepto
+        TEXT CategoriaGasto
+        TEXT Proveedor
+        NUMERIC MontoCop
+        INTEGER Pagado
+        TEXT FechaGasto
+        TEXT Observaciones
+    }
+
+    Repartidores {
+        INTEGER Id PK
+        TEXT Codigo
+        TEXT Nombre
+        TEXT Telefono
+        TEXT Vehiculo
+        INTEGER Disponible
+    }
+
+    OrdenesCliente {
+        INTEGER Id PK
+        TEXT ClaveSesion
+        INTEGER UsuarioId FK
+        TEXT EstadoOrden
+        NUMERIC SubtotalPanaderiaCop
+        NUMERIC SubtotalBebidasCop
+        NUMERIC SubtotalCafeGranoCop
+        NUMERIC ImpuestoCop
+        NUMERIC TotalCop
+        TEXT FechaActualizacion
+        TEXT FechaConfirmacion
+    }
+
+    DetallesOrdenCliente {
+        INTEGER Id PK
+        INTEGER OrdenClienteId FK
+        INTEGER ProductoId FK
+        TEXT Seccion
+        TEXT NombreProducto
+        TEXT Configuracion
+        TEXT ComentarioItem
+        NUMERIC PrecioUnitarioCop
+        INTEGER Cantidad
+    }
+
+    Pedidos {
+        INTEGER Id PK
+        INTEGER OrdenClienteId FK
+        INTEGER NumeroLlegada
+        TEXT Codigo
+        INTEGER UsuarioId FK
+        INTEGER RepartidorId FK
+        TEXT NombreCliente
+        TEXT TelefonoContacto
+        TEXT ModalidadEntrega
+        TEXT MesaODireccion
+        TEXT MetodoPago
+        TEXT EstadoPago
+        INTEGER PagoConfirmado
+        TEXT PeticionEspecial
+        TEXT Estado
+        NUMERIC SubtotalPanaderiaCop
+        NUMERIC SubtotalBebidasCop
+        NUMERIC SubtotalCafeGranoCop
+        NUMERIC ImpuestoCop
+        NUMERIC TotalCop
+        TEXT ComprobanteGeneradoRuta
+        TEXT ComprobanteAnexadoRuta
+        TEXT FechaCreacion
+        TEXT FechaAceptacion
+        TEXT FechaConfirmacion
+        TEXT FechaEnvio
+    }
+
+    DetallesPedido {
+        INTEGER Id PK
+        INTEGER PedidoId FK
+        INTEGER ProductoId FK
+        TEXT Seccion
+        TEXT NombreProducto
+        TEXT Configuracion
+        TEXT ComentarioItem
+        NUMERIC PrecioUnitarioCop
+        INTEGER Cantidad
+    }
+
+    NotificacionesPedido {
+        INTEGER Id PK
+        INTEGER PedidoId FK
+        INTEGER UsuarioId FK
+        TEXT CodigoPedido
+        TEXT Etapa
+        TEXT Titulo
+        TEXT Mensaje
+        INTEGER Leida
+        TEXT FechaCreacion
+    }
+
+    Categorias ||--o{ Productos : agrupa
+    Usuarios ||--o{ TokensAcceso : posee
+    Usuarios o|--o{ OrdenesCliente : crea
+    Usuarios o|--o{ Pedidos : realiza
+    Usuarios o|--o{ NotificacionesPedido : recibe
+    OrdenesCliente ||--|{ DetallesOrdenCliente : contiene
+    Productos o|--o{ DetallesOrdenCliente : referencia
+    OrdenesCliente ||--|| Pedidos : confirma
+    Pedidos ||--|{ DetallesPedido : contiene
+    Productos o|--o{ DetallesPedido : referencia
+    Repartidores o|--o{ Pedidos : entrega
+    Pedidos ||--o{ NotificacionesPedido : genera

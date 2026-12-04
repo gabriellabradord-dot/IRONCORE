@@ -173,7 +173,75 @@
         }
     }
 
+    function initPersonalizarModals() {
+        let pendingSelector = null;
+
+        function openFallbackModal(modalEl) {
+            if (!modalEl) return;
+            if (window.bootstrap && window.bootstrap.Modal) {
+                window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                return;
+            }
+            document.querySelectorAll(".modal-backdrop.js-fallback-backdrop").forEach(function (b) { b.remove(); });
+            const backdrop = document.createElement("div");
+            backdrop.className = "modal-backdrop fade show js-fallback-backdrop";
+            document.body.appendChild(backdrop);
+
+            modalEl.style.display = "block";
+            modalEl.removeAttribute("aria-hidden");
+            modalEl.setAttribute("aria-modal", "true");
+            modalEl.classList.add("show");
+            document.body.classList.add("modal-open");
+            document.body.style.overflow = "hidden";
+
+            function closeFallback() {
+                modalEl.classList.remove("show");
+                modalEl.style.display = "none";
+                modalEl.setAttribute("aria-hidden", "true");
+                modalEl.removeAttribute("aria-modal");
+                backdrop.remove();
+                document.body.classList.remove("modal-open");
+                document.body.style.overflow = "";
+            }
+
+            backdrop.addEventListener("click", closeFallback);
+            modalEl.onclick = function (ev) {
+                if (ev.target === modalEl || ev.target.closest('[data-bs-dismiss="modal"]')) {
+                    closeFallback();
+                }
+            };
+        }
+
+        if (!(window.bootstrap && window.bootstrap.Modal)) {
+            const script = document.createElement("script");
+            script.src = "/lib/bootstrap/dist/js/bootstrap.bundle.min.js?v=fixed";
+            script.onload = function () {
+                if (pendingSelector && window.bootstrap && window.bootstrap.Modal) {
+                    const el = document.querySelector(pendingSelector);
+                    pendingSelector = null;
+                    if (el) window.bootstrap.Modal.getOrCreateInstance(el).show();
+                }
+            };
+            document.head.appendChild(script);
+        }
+
+        document.addEventListener("click", function (e) {
+            const trigger = e.target.closest('[data-bs-toggle="modal"]');
+            if (!trigger) return;
+            if (window.bootstrap && window.bootstrap.Modal) return;
+
+            e.preventDefault();
+            const sel = trigger.getAttribute("data-bs-target") || trigger.getAttribute("href");
+            if (!sel) return;
+            const modalEl = document.querySelector(sel);
+            if (!modalEl) return;
+            pendingSelector = null;
+            openFallbackModal(modalEl);
+        });
+    }
+
     document.addEventListener("DOMContentLoaded", function () {
+        initPersonalizarModals();
         initFightMenu();
         initReveal();
         initImagePreview();

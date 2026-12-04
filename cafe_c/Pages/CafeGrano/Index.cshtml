@@ -37,9 +37,12 @@
                             <p>@especial.Descripcion</p>
                             <div class="d-flex flex-wrap gap-2 align-items-center">
                                 <span class="price-tag price-tag--lg">@especial.PrecioFormateado</span>
-                                <button type="button" class="btn btn-accent" data-bs-toggle="modal" data-bs-target="#grano-@especial.Id">
-                                    <i class="fa-solid fa-sliders"></i> Elegir tamaño
-                                </button>
+                                @if (especial.EstaDisponible)
+                                {
+                                    <button type="button" class="btn btn-accent" data-bs-toggle="modal" data-bs-target="#grano-@especial.Id">
+                                        <i class="fa-solid fa-sliders"></i> Elegir tamaño
+                                    </button>
+                                }
                             </div>
                         </div>
                     </div>

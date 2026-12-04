@@ -844,7 +844,7 @@ h1, h2, h3, h4, .panel__title, .stat-card__value, .hero h2, .detail-hero__title,
   min-height: 440px;
   display: flex;
   align-items: flex-end;
-  padding: 46px;
+  padding: 46px 64px 54px;
   background:
     linear-gradient(108deg, rgba(52, 31, 20, 0.86) 18%, rgba(84, 52, 34, 0.56) 58%, rgba(196, 131, 83, 0.18) 100%),
     var(--slide-img) center/cover no-repeat;
@@ -863,7 +863,7 @@ h1, h2, h3, h4, .panel__title, .stat-card__value, .hero h2, .detail-hero__title,
   pointer-events: none;
 }
 
-.promo-slide__content { position: relative; z-index: 1; max-width: 720px; }
+.promo-slide__content { position: relative; z-index: 3; max-width: 720px; }
 
 .promo-slide__content .hero__tag {
   background: rgba(255, 249, 242, 0.92);
@@ -900,7 +900,7 @@ h1, h2, h3, h4, .panel__title, .stat-card__value, .hero h2, .detail-hero__title,
 }
 
 .promo-carousel .carousel-control-prev,
-.promo-carousel .carousel-control-next { width: 5%; opacity: 0.8; }
+.promo-carousel .carousel-control-next { width: 48px; opacity: 0.85; z-index: 2; }
 
 .section-portal-card {
   position: relative;
