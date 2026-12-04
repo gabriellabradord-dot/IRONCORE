@@ -44,6 +44,6 @@ sequenceDiagram
         API-->>B: 200 OK · JSON
     end
 
-    Note over MW,DB: Formatos aceptados: Authorization Bearer TOKEN, X-Auth-Token, ?token= o cookie CafeCore.Token
+    Note over MW,DB: Formatos aceptados: header Authorization con Bearer TOKEN, header X-Auth-Token, query ?token= o cookie CafeCore.Token
     Note over DB: Token maestro: adm_shield_cafecore_master_2026
     Note over DB: Token de cliente: cli_tienda_camila_demo_2026 (solo ARMAR_ORDEN, PROCESO_PEDIDO y DESCARGAR_COMPROBANTE)

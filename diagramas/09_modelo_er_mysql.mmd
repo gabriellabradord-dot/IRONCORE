@@ -1,0 +1,182 @@
+---
+title: "CAFÉCORE · Modelo entidad-relación equivalente en MySQL 8"
+---
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e8f0e3","primaryTextColor":"#1f2d1b","primaryBorderColor":"#4f7a3a","lineColor":"#4f7a3a","secondaryColor":"#dce8d4","tertiaryColor":"#f7fbf4","fontFamily":"Arial","fontSize":"14px"}}}%%
+erDiagram
+    Categorias {
+        INT Id PK
+        VARCHAR Nombre
+        VARCHAR Slug
+        VARCHAR Seccion
+        VARCHAR Descripcion
+        VARCHAR Icono
+        TINYINT Activa
+    }
+
+    Productos {
+        INT Id PK
+        INT CategoriaId FK
+        VARCHAR Seccion
+        VARCHAR Subtipo
+        VARCHAR Nombre
+        TEXT Descripcion
+        VARCHAR SaboresDisponibles
+        DECIMAL PrecioCop
+        INT Stock
+        TINYINT Disponible
+        TINYINT Destacado
+        TINYINT EsComboEspecial
+        VARCHAR ImagenUrl
+        DATETIME FechaCreacion
+    }
+
+    Usuarios {
+        INT Id PK
+        VARCHAR NombreCompleto
+        VARCHAR Usuario
+        VARCHAR Email
+        VARCHAR Contrasena
+        VARCHAR Rol
+        TINYINT Activo
+        DATETIME FechaRegistro
+    }
+
+    TokensAcceso {
+        INT Id PK
+        VARCHAR Token
+        INT UsuarioId FK
+        VARCHAR Rol
+        VARCHAR TipoCredencial
+        VARCHAR PermisosAsignados
+        VARCHAR ClaveFirma
+        VARCHAR Descripcion
+        TINYINT Activo
+        DATETIME FechaCreacion
+        DATETIME FechaExpiracion
+    }
+
+    StockMarcasCafe {
+        INT Id PK
+        VARCHAR Marca
+        VARCHAR Origen
+        VARCHAR TipoTostion
+        DECIMAL StockKilos
+        INT BolsasDisponibles
+        DECIMAL CostoKiloCop
+        TINYINT Disponible
+        DATETIME UltimaReposicion
+    }
+
+    GastosMensuales {
+        INT Id PK
+        INT Anio
+        INT Mes
+        VARCHAR Concepto
+        VARCHAR CategoriaGasto
+        VARCHAR Proveedor
+        DECIMAL MontoCop
+        TINYINT Pagado
+        DATE FechaGasto
+        TEXT Observaciones
+    }
+
+    Repartidores {
+        INT Id PK
+        VARCHAR Codigo
+        VARCHAR Nombre
+        VARCHAR Telefono
+        VARCHAR Vehiculo
+        TINYINT Disponible
+    }
+
+    OrdenesCliente {
+        INT Id PK
+        VARCHAR ClaveSesion
+        INT UsuarioId FK
+        VARCHAR EstadoOrden
+        DECIMAL SubtotalPanaderiaCop
+        DECIMAL SubtotalBebidasCop
+        DECIMAL SubtotalCafeGranoCop
+        DECIMAL ImpuestoCop
+        DECIMAL TotalCop
+        DATETIME FechaActualizacion
+        DATETIME FechaConfirmacion
+    }
+
+    DetallesOrdenCliente {
+        INT Id PK
+        INT OrdenClienteId FK
+        INT ProductoId FK
+        VARCHAR Seccion
+        VARCHAR NombreProducto
+        VARCHAR Configuracion
+        VARCHAR ComentarioItem
+        DECIMAL PrecioUnitarioCop
+        INT Cantidad
+    }
+
+    Pedidos {
+        INT Id PK
+        INT OrdenClienteId FK
+        INT NumeroLlegada
+        VARCHAR Codigo
+        INT UsuarioId FK
+        INT RepartidorId FK
+        VARCHAR NombreCliente
+        VARCHAR TelefonoContacto
+        VARCHAR ModalidadEntrega
+        VARCHAR MesaODireccion
+        VARCHAR MetodoPago
+        VARCHAR EstadoPago
+        TINYINT PagoConfirmado
+        VARCHAR PeticionEspecial
+        VARCHAR Estado
+        DECIMAL SubtotalPanaderiaCop
+        DECIMAL SubtotalBebidasCop
+        DECIMAL SubtotalCafeGranoCop
+        DECIMAL ImpuestoCop
+        DECIMAL TotalCop
+        VARCHAR ComprobanteGeneradoRuta
+        VARCHAR ComprobanteAnexadoRuta
+        DATETIME FechaCreacion
+        DATETIME FechaAceptacion
+        DATETIME FechaConfirmacion
+        DATETIME FechaEnvio
+    }
+
+    DetallesPedido {
+        INT Id PK
+        INT PedidoId FK
+        INT ProductoId FK
+        VARCHAR Seccion
+        VARCHAR NombreProducto
+        VARCHAR Configuracion
+        VARCHAR ComentarioItem
+        DECIMAL PrecioUnitarioCop
+        INT Cantidad
+    }
+
+    NotificacionesPedido {
+        INT Id PK
+        INT PedidoId FK
+        INT UsuarioId FK
+        VARCHAR CodigoPedido
+        VARCHAR Etapa
+        VARCHAR Titulo
+        VARCHAR Mensaje
+        TINYINT Leida
+        DATETIME FechaCreacion
+    }
+
+    Categorias ||--o{ Productos : agrupa
+    Usuarios ||--o{ TokensAcceso : posee
+    Usuarios o|--o{ OrdenesCliente : crea
+    Usuarios o|--o{ Pedidos : realiza
+    Usuarios o|--o{ NotificacionesPedido : recibe
+    OrdenesCliente ||--|{ DetallesOrdenCliente : contiene
+    Productos o|--o{ DetallesOrdenCliente : referencia
+    OrdenesCliente ||--|| Pedidos : confirma
+    Pedidos ||--|{ DetallesPedido : contiene
+    Productos o|--o{ DetallesPedido : referencia
+    Repartidores o|--o{ Pedidos : entrega
+    Pedidos ||--o{ NotificacionesPedido : genera

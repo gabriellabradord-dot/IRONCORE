@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Diagramas CAFÉCORE</title>
+  <style>
+    :root {
+      --bg: #1b1410;
+      --panel: #2a2019;
+      --line: #8b5e34;
+      --text: #f3e5d3;
+      --muted: #c9b29a;
+      --accent: #e0b07a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 50% 0%, #3a2a1f 0%, var(--bg) 55%);
+      color: var(--text);
+      font: 16px/1.55 "Segoe UI", Arial, sans-serif;
+    }
+    header {
+      padding: 48px 24px 24px;
+      text-align: center;
+    }
+    h1 { margin: 0 0 8px; font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: .04em; }
+    h1 span { color: var(--accent); }
+    header p { margin: 0; color: var(--muted); }
+    .wrap { max-width: 1500px; margin: 0 auto; padding: 0 24px 64px; }
+    .creds {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin: 28px 0 40px;
+      padding: 18px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+    }
+    .cred strong { display: block; color: var(--accent); font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; }
+    .cred code { color: var(--text); word-break: break-all; }
+    .grid { display: grid; gap: 28px; }
+    figure {
+      margin: 0;
+      background: #fffaf4;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 24px 50px -20px rgba(0,0,0,.7);
+    }
+    figcaption {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 16px 20px;
+      background: var(--panel);
+      color: var(--text);
+      border-bottom: 1px solid var(--line);
+    }
+    figcaption b { font-size: 1.05rem; }
+    figcaption span { color: var(--muted); font-size: .9rem; }
+    figcaption a { color: var(--accent); text-decoration: none; margin-left: 12px; }
+    figure img { display: block; width: 100%; height: auto; background: #fffaf4; }
+    footer { text-align: center; color: var(--muted); padding: 24px; font-size: .9rem; }
+    footer code { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>CAFÉ<span>CORE</span> · Diagramas</h1>
+    <p>Modelo de datos, navegación, flujos y seguridad del sistema real.</p>
+  </header>
+
+  <main class="wrap">
+    <section class="creds" aria-label="Credenciales del administrador">
+      <div class="cred"><strong>Correo administrador</strong><code>admindelcofe@gmail.com</code></div>
+      <div class="cred"><strong>Contraseña</strong><code>3103042504@g</code></div>
+      <div class="cred"><strong>Token maestro</strong><code>adm_shield_cafecore_master_2026</code></div>
+      <div class="cred"><strong>Credencial</strong><code>ADMIN_PRIVILEGIADO · ClaveFirma ADM-SEAL-CAFECORE-2026</code></div>
+      <div class="cred"><strong>Token de cliente (403)</strong><code>cli_tienda_camila_demo_2026</code></div>
+      <div class="cred"><strong>Base real</strong><code>SQLite · database/cafeteria.sqlite</code></div>
+    </section>
+
+    <div class="grid">
+      <figure>
+        <figcaption><b>1. Modelo entidad-relación completo</b><span>12 tablas · <a href="svg/01_modelo_er_completo.svg">SVG</a><a href="png/01_modelo_er_completo.png">PNG</a></span></figcaption>
+        <img src="svg/01_modelo_er_completo.svg" alt="Modelo entidad-relación completo de CAFÉCORE" loading="lazy" />
+      </figure>
+
+      <figure>
+        <figcaption><b>2. Modelo entidad-relación resumido</b><span>Tablas principales · <a href="svg/02_modelo_er_resumido.svg">SVG</a><a href="png/02_modelo_er_resumido.png">PNG</a></span></figcaption>
+        <img src="svg/02_modelo_er_resumido.svg" alt="Modelo entidad-relación resumido de CAFÉCORE" loading="lazy" />
+      </figure>
+
+      <figure>
+        <figcaption><b>3. Mapa de páginas y navegación</b><span>Comprador vs. administrador · <a href="svg/03_mapa_paginas.svg">SVG</a><a href="png/03_mapa_paginas.png">PNG</a></span></figcaption>
+        <img src="svg/03_mapa_paginas.svg" alt="Mapa de páginas y navegación de CAFÉCORE" loading="lazy" />
+      </figure>
+
+      <figure>
+        <figcaption><b>4. Flujo completo del comprador</b><span>Catálogo, carrito, IVA y pago · <a href="svg/04_flujo_comprador.svg">SVG</a><a href="png/04_flujo_comprador.png">PNG</a></span></figcaption>
+        <img src="svg/04_flujo_comprador.svg" alt="Flujo completo del comprador de CAFÉCORE" loading="lazy" />
+      </figure>
+
+      <figure>
+        <figcaption><b>5. Login del administrador y token</b><span>401 / 403 / 200 · <a href="svg/05_login_token_admin.svg">SVG</a><a href="png/05_login_token_admin.png">PNG</a></span></figcaption>
+        <img src="svg/05_login_token_admin.svg" alt="Login del administrador y validación del token" loading="lazy" />
+      </figure>
+
+      <figure>
+        <figcaption><b>6. Flujo del pedido en el panel administrativo</b><span>Aceptar, confirmar, delivery y PDF · <a href="svg/06_flujo_pedido_admin.svg">SVG</a><a href="png/06_flujo_pedido_admin.png">PNG</a></span></figcaption>
+        <img src="svg/06_flujo_pedido_admin.svg" alt="Flujo del pedido en el panel administrativo" loading="lazy" />
+      </figure>
+
+      <figure>
+        <figcaption><b>7. Estados de la orden y del pedido</b><span>Ciclo de vida completo · <a href="svg/07_estados_pedido.svg">SVG</a><a href="png/07_estados_pedido.png">PNG</a></span></figcaption>
+        <img src="svg/07_estados_pedido.svg" alt="Estados de la orden y del pedido" loading="lazy" />
+      </figure>
+
+      <figure>
+        <figcaption><b>8. Arquitectura general y persistencia</b><span>Razor Pages, servicios, EF Core y SQLite · <a href="svg/08_arquitectura_general.svg">SVG</a><a href="png/08_arquitectura_general.png">PNG</a></span></figcaption>
+        <img src="svg/08_arquitectura_general.svg" alt="Arquitectura general y persistencia de CAFÉCORE" loading="lazy" />
+      </figure>
+    </div>
+  </main>
+
+  <footer>
+    Fuente editable en <code>*.mmd</code> · Regenerar con <code>python3 render.py</code>
+  </footer>
+</body>
+</html>
