@@ -1,0 +1,54 @@
+---
+title: "CAFÉCORE · Flujo completo del comprador"
+---
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#f3e5d3","primaryTextColor":"#2b1d14","primaryBorderColor":"#8b5e34","lineColor":"#8b5e34","secondaryColor":"#efe3d3","tertiaryColor":"#fffaf4","fontFamily":"Arial","fontSize":"15px"}}}%%
+sequenceDiagram
+    autonumber
+    actor C as Cliente
+    participant UI as Razor Pages
+    participant OP as OpcionesSeccion
+    participant CA as CarritoService
+    participant DB as SQLite
+    participant AD as Panel admin
+
+    C->>UI: Abre /Index y elige Panadería, Bebidas o Café-Grano
+    UI->>DB: Consulta categorías, productos y stock
+    DB-->>UI: Catálogo disponible
+    UI-->>C: Tarjetas, carrusel de especiales y modal de personalización
+
+    C->>UI: Elige opciones, cantidad y comentario (máx. 120)
+    UI->>OP: Recalcula tamaño, leche, sabor, bolsa o extras
+    OP-->>UI: Precio unitario y texto de configuración
+    UI->>CA: AgregarPersonalizado(producto, cantidad, recargo, configuración, comentario)
+    CA->>CA: Valida disponibilidad, stock y recorta comentario
+    CA-->>UI: Ítem agregado al carrito de sesión
+    Note over UI,CA: Cookie CafeCore.Carrito · sesión de 6 horas
+
+    C->>UI: Abre /Orden
+    UI->>CA: Obtiene ítems, subtotales por sección e impuesto
+    CA-->>UI: Subtotal Panadería + Bebidas + Café-Grano
+    UI->>UI: IVA = 8% del subtotal, redondeado a pesos
+    UI-->>C: Tres secciones, subtotales, IVA y total
+
+    alt Pago en efectivo
+        C->>UI: Confirma con pago contra-entrega
+        UI->>DB: EstadoPago = pago-contra-entrega
+    else Pago con tarjeta ficticia
+        C->>UI: Presiona «Generar ejemplo» y confirma
+        UI->>DB: EstadoPago = pago · PagoConfirmado = 1
+    end
+
+    UI->>DB: Valida stock y descuenta unidades
+    UI->>DB: Crea OrdenCliente + DetallesOrdenCliente (EstadoOrden = Confirmada)
+    UI->>DB: Crea Pedido + DetallesPedido (Estado = Pendiente)
+    UI->>DB: Calcula NumeroLlegada y código CF-AAAAMMDD-####
+    DB-->>UI: Pedido guardado
+    UI-->>C: /Orden/Confirmacion con código, estado y total
+    Note over C,UI: Nunca se muestran Id interno ni NumeroLlegada
+
+    AD->>DB: Consulta pedidos pendientes
+    DB-->>AD: Pedido con Id y NumeroLlegada visibles solo en el panel
+    C->>UI: Consulta /ProcesoPedido o /Pedidos/Seguimiento
+    UI->>DB: Busca por código de pedido
+    DB-->>UI: Estado, notificaciones y comprobante PDF
+    UI-->>C: Seguimiento del pedido

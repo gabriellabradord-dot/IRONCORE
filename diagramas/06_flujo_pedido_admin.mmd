@@ -1,0 +1,51 @@
+---
+title: "CAFÉCORE · Flujo del pedido en el panel administrativo"
+---
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#f3e5d3","primaryTextColor":"#2b1d14","primaryBorderColor":"#8b5e34","lineColor":"#8b5e34","secondaryColor":"#efe3d3","tertiaryColor":"#fffaf4","fontFamily":"Arial","fontSize":"15px"}}}%%
+sequenceDiagram
+    autonumber
+    actor AD as Administrador
+    participant UI as /Admin/Pedidos
+    participant DB as SQLite
+    participant PDF as ComprobantePdfService
+    participant CL as Cliente
+
+    AD->>UI: Abre el panel con token o sesión de administrador
+    UI->>DB: Consulta pedidos por NumeroLlegada
+    DB-->>UI: Pendientes, aceptados, confirmados, enviados y entregados
+    UI-->>AD: Muestra ID # y Llegada # (solo aquí)
+
+    AD->>UI: Paso 1 · Aceptar orden
+    UI->>DB: Estado = Aceptada · FechaAceptacion
+    UI->>DB: Notificación Etapa = Aceptada
+    DB-->>CL: «Orden aceptada por la cafetería»
+
+    AD->>UI: Paso 2 · Confirmar orden y pago
+    UI->>DB: Estado = Confirmada · FechaConfirmacion
+    UI->>DB: Notificación Etapa = Confirmada
+    DB-->>CL: «Orden confirmada para despacho»
+
+    AD->>UI: Paso 3 · Asignar delivery
+    UI->>DB: RepartidorId = delivery disponible
+    UI->>PDF: Generar comprobante del pedido
+    PDF-->>UI: PDF en wwwroot/comprobantes/generados
+    UI->>DB: ComprobanteGeneradoRuta
+
+    AD->>UI: Descargar PDF y anexarlo
+    AD->>UI: Paso 4 · Anexar y enviar
+    UI->>DB: Valida firma %PDF- y guarda ComprobanteAnexadoRuta
+    UI->>DB: Estado = Enviado · FechaEnvio
+    UI->>DB: Notificación Etapa = Enviada
+    DB-->>CL: «¡Tu pedido fue enviado!» + PDF descargable
+
+    alt Cancelar pedido
+        AD->>UI: Cancelar orden
+        UI->>DB: Estado = Cancelado
+        UI->>DB: Devuelve stock de los detalles
+        DB-->>CL: Pedido cancelado
+    end
+
+    CL->>UI: Consulta /ProcesoPedido o /Pedidos/Seguimiento
+    UI->>DB: Busca por código, no por Id
+    DB-->>CL: Estado, notificaciones y comprobante
+    Note over AD,CL: El comprador ve código, estado y total; nunca Id ni NumeroLlegada

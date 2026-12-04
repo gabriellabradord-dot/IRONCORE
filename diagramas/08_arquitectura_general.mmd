@@ -1,0 +1,42 @@
+---
+title: "CAFÉCORE · Arquitectura general y persistencia"
+---
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#f3e5d3","primaryTextColor":"#2b1d14","primaryBorderColor":"#8b5e34","lineColor":"#8b5e34","secondaryColor":"#efe3d3","tertiaryColor":"#fffaf4","fontFamily":"Arial","fontSize":"15px"}}}%%
+flowchart LR
+    subgraph Navegador["Navegador"]
+        C["Comprador<br/>catálogo, orden y seguimiento"]
+        A["Administrador<br/>dashboard y pedidos"]
+    end
+
+    subgraph App["ASP.NET Core 10 · Kestrel"]
+        RP["Razor Pages<br/>Pages/**/*.cshtml"]
+        AUTH["Cookie Auth<br/>AdminOnly"]
+        TOK["TokenAccesoMiddleware<br/>ADMIN_PRIVILEGIADO / CLIENTE_TIENDA"]
+        SRV["Servicios<br/>CarritoService · OpcionesSeccion · ComprobantePdfService"]
+        API["Minimal APIs<br/>/api/catalogo · /api/pedidos/{codigo}<br/>/api/admin/ordenes-pendientes · gastos · stock"]
+    end
+
+    subgraph Datos["Persistencia"]
+        EF["EF Core 10<br/>CafeDbContext"]
+        DB[("SQLite<br/>database/cafeteria.sqlite")]
+        MIG["database/migrations<br/>10 migraciones"]
+        SEED["database/seeders<br/>7 seeders"]
+        FILES["wwwroot/comprobantes<br/>generados · anexados"]
+    end
+
+    C --> RP
+    A --> AUTH
+    AUTH --> RP
+    RP --> TOK
+    RP --> SRV
+    RP --> API
+    API --> TOK
+    TOK --> EF
+    SRV --> EF
+    EF --> DB
+    MIG --> DB
+    SEED --> DB
+    RP --> FILES
+    RP -. consulta opcional .-> DB
+
+    Note["La aplicación usa SQLite.<br/>El modelo relacional es portable a MySQL:<br/>INTEGER → INT · TEXT → VARCHAR/TEXT<br/>NUMERIC → DECIMAL(12,2) · fechas TEXT → DATETIME"]

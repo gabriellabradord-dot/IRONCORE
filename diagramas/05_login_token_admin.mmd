@@ -1,0 +1,49 @@
+---
+title: "CAFÉCORE · Login del administrador y validación del token"
+---
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#f3e5d3","primaryTextColor":"#2b1d14","primaryBorderColor":"#8b5e34","lineColor":"#8b5e34","secondaryColor":"#efe3d3","tertiaryColor":"#fffaf4","fontFamily":"Arial","fontSize":"15px"}}}%%
+sequenceDiagram
+    autonumber
+    actor A as Administrador
+    participant B as Navegador
+    participant APP as ASP.NET Core
+    participant AU as Cookie Auth + AdminOnly
+    participant MW as TokenAccesoMiddleware
+    participant DB as TokensAcceso / Usuarios
+    participant API as /api/admin/*
+
+    A->>B: Ingresa admindelcofe@gmail.com
+    A->>B: Contraseña 3103042504@g
+    B->>APP: POST /Account/Login
+    APP->>DB: Busca usuario activo y verifica PBKDF2-SHA256
+    DB-->>APP: Usuario con Rol = Administrador
+    APP->>DB: Busca token ADMIN_PRIVILEGIADO activo
+    DB-->>APP: adm_shield_cafecore_master_2026
+    APP-->>B: Cookie CafeCore.Auth (8 h)
+    APP-->>B: Cookie CafeCore.Token (8 h)
+    APP-->>B: Redirección directa a /Admin/Index
+    Note over A,B: El administrador nunca entra a /Index, /Panaderia, /Bebidas ni /CafeGrano
+
+    B->>MW: GET /Admin/Pedidos?token=adm_shield_cafecore_master_2026
+    MW->>DB: Busca token activo, usuario activo y no expirado
+    DB-->>MW: ADMIN_PRIVILEGIADO + ClaveFirma ADM-SEAL-CAFECORE-2026
+    MW->>MW: Crea Claims: rol Administrador, TipoCredencial, Permisos
+    MW-->>AU: context.User autenticado
+    AU-->>B: 200 OK · panel administrativo
+
+    B->>MW: GET /api/admin/ordenes-pendientes
+    alt Sin token
+        MW-->>B: 401 Unauthorized
+    else Token de cliente: cli_tienda_camila_demo_2026
+        MW->>DB: TipoCredencial = CLIENTE_TIENDA y ClaveFirma = NULL
+        MW-->>B: 403 Forbidden
+    else Token ADMIN_PRIVILEGIADO
+        MW-->>API: Continúa con rol Administrador
+        API->>DB: Consulta pedidos, gastos o stock
+        DB-->>API: Datos
+        API-->>B: 200 OK · JSON
+    end
+
+    Note over MW,DB: Formatos aceptados: Authorization: Bearer &lt;token&gt;, X-Auth-Token, ?token= o cookie CafeCore.Token
+    Note over DB: Token maestro: adm_shield_cafecore_master_2026
+    Note over DB: Token de cliente: cli_tienda_camila_demo_2026 (solo ARMAR_ORDEN, PROCESO_PEDIDO y DESCARGAR_COMPROBANTE)

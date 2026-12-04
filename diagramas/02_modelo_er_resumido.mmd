@@ -1,0 +1,107 @@
+---
+title: "CAFÉCORE · Modelo entidad-relación resumido"
+---
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#f3e5d3","primaryTextColor":"#2b1d14","primaryBorderColor":"#8b5e34","lineColor":"#8b5e34","secondaryColor":"#efe3d3","tertiaryColor":"#fffaf4","fontFamily":"Arial","fontSize":"15px"}}}%%
+erDiagram
+    Categorias {
+        INTEGER Id PK
+        TEXT Nombre
+        TEXT Seccion
+        INTEGER Activa
+    }
+    Productos {
+        INTEGER Id PK
+        INTEGER CategoriaId FK
+        TEXT Seccion
+        TEXT Nombre
+        NUMERIC PrecioCop
+        INTEGER Stock
+        INTEGER Disponible
+    }
+    Usuarios {
+        INTEGER Id PK
+        TEXT Email
+        TEXT Contrasena
+        TEXT Rol
+        INTEGER Activo
+    }
+    TokensAcceso {
+        INTEGER Id PK
+        TEXT Token
+        INTEGER UsuarioId FK
+        TEXT TipoCredencial
+        TEXT ClaveFirma
+        TEXT FechaExpiracion
+    }
+    OrdenesCliente {
+        INTEGER Id PK
+        TEXT ClaveSesion
+        INTEGER UsuarioId FK
+        TEXT EstadoOrden
+        NUMERIC ImpuestoCop
+        NUMERIC TotalCop
+    }
+    DetallesOrdenCliente {
+        INTEGER Id PK
+        INTEGER OrdenClienteId FK
+        INTEGER ProductoId FK
+        TEXT Seccion
+        TEXT Configuracion
+        INTEGER Cantidad
+    }
+    Pedidos {
+        INTEGER Id PK
+        INTEGER OrdenClienteId FK
+        INTEGER NumeroLlegada
+        TEXT Codigo
+        INTEGER UsuarioId FK
+        INTEGER RepartidorId FK
+        TEXT EstadoPago
+        TEXT Estado
+        NUMERIC TotalCop
+    }
+    DetallesPedido {
+        INTEGER Id PK
+        INTEGER PedidoId FK
+        INTEGER ProductoId FK
+        TEXT Seccion
+        TEXT Configuracion
+        INTEGER Cantidad
+    }
+    Repartidores {
+        INTEGER Id PK
+        TEXT Codigo
+        TEXT Nombre
+        INTEGER Disponible
+    }
+    NotificacionesPedido {
+        INTEGER Id PK
+        INTEGER PedidoId FK
+        INTEGER UsuarioId FK
+        TEXT Etapa
+        INTEGER Leida
+    }
+    StockMarcasCafe {
+        INTEGER Id PK
+        TEXT Marca
+        NUMERIC StockKilos
+    }
+    GastosMensuales {
+        INTEGER Id PK
+        INTEGER Anio
+        INTEGER Mes
+        NUMERIC MontoCop
+    }
+
+    Categorias ||--o{ Productos : agrupa
+    Usuarios ||--o{ TokensAcceso : posee
+    Usuarios o|--o{ OrdenesCliente : crea
+    Usuarios o|--o{ Pedidos : realiza
+    Usuarios o|--o{ NotificacionesPedido : recibe
+    OrdenesCliente ||--|{ DetallesOrdenCliente : contiene
+    Productos o|--o{ DetallesOrdenCliente : referencia
+    OrdenesCliente ||--|| Pedidos : confirma
+    Pedidos ||--|{ DetallesPedido : contiene
+    Productos o|--o{ DetallesPedido : referencia
+    Repartidores o|--o{ Pedidos : entrega
+    Pedidos ||--o{ NotificacionesPedido : genera

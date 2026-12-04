@@ -1,0 +1,38 @@
+---
+title: "CAFÉCORE · Estados de la orden y del pedido"
+---
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#f3e5d3","primaryTextColor":"#2b1d14","primaryBorderColor":"#8b5e34","lineColor":"#8b5e34","secondaryColor":"#efe3d3","tertiaryColor":"#fffaf4","fontFamily":"Arial","fontSize":"15px"}}}%%
+stateDiagram-v2
+    state "Orden del cliente: EnArmado" as EnArmado
+    state "Orden del cliente: Confirmada" as OrdenConfirmada
+    state "Pedido: Pendiente" as Pendiente
+    state "Pedido: Aceptada" as Aceptada
+    state "Pedido: Confirmada" as Confirmada
+    state "Pedido: Enviado" as Enviado
+    state "Pedido: Entregado" as Entregado
+    state "Pedido: Cancelado" as Cancelado
+
+    [*] --> EnArmado: Cliente agrega productos
+    EnArmado --> OrdenConfirmada: Confirma en /Orden
+    OrdenConfirmada --> Pendiente: Se crea el Pedido y se calcula NumeroLlegada
+    Pendiente --> Aceptada: Admin acepta
+    Pendiente --> Confirmada: Admin confirma directo
+    Aceptada --> Confirmada: Admin confirma
+    Confirmada --> Enviado: Delivery + PDF anexado
+    Enviado --> Entregado: Entrega al cliente
+    Pendiente --> Cancelado: Admin cancela
+    Aceptada --> Cancelado: Admin cancela
+    Confirmada --> Cancelado: Admin cancela
+    Entregado --> [*]
+    Cancelado --> [*]
+
+    note right of Pendiente
+        EstadoPago:
+        pago (tarjeta ficticia)
+        pago-contra-entrega (efectivo)
+    end note
+
+    note right of Enviado
+        NotificacionesPedido:
+        Aceptada → Confirmada → Enviada
+    end note

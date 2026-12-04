@@ -1,0 +1,63 @@
+---
+title: "CAFÉCORE · Mapa de páginas y navegación"
+---
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#f3e5d3","primaryTextColor":"#2b1d14","primaryBorderColor":"#8b5e34","lineColor":"#8b5e34","secondaryColor":"#efe3d3","tertiaryColor":"#fffaf4","fontFamily":"Arial","fontSize":"15px"}}}%%
+flowchart TB
+    Login["/Account/Login<br/>correo o usuario + contraseña"]
+    Register["/Account/Register<br/>crear cuenta de cliente"]
+    Rol{"Rol de la cuenta"}
+
+    subgraph Comprador["Zona del comprador · sin login obligatorio"]
+        Home["/Index<br/>vitrina, carruseles y 3 secciones"]
+        Pan["/Panaderia<br/>panes, pasteles y postres"]
+        Beb["/Bebidas<br/>calientes y frías"]
+        Gra["/CafeGrano<br/>bolsas de 250 g, 500 g y 1 kg"]
+        Orden["/Orden<br/>3 secciones + IVA 8% + pago"]
+        Conf["/Orden/Confirmacion<br/>código, estado y total"]
+        Proceso["/ProcesoPedido<br/>notificaciones y PDF del cliente"]
+        Seguimiento["/Pedidos/Seguimiento?codigo=...<br/>consulta pública por código"]
+        Legacy["/Tienda y /Carrito<br/>flujo anterior conservado"]
+    end
+
+    subgraph Admin["Zona del administrador · AdminOnly"]
+        AIndex["/Admin/Index<br/>dashboard y métricas"]
+        APed["/Admin/Pedidos<br/>aceptar, confirmar, delivery, PDF"]
+        AProd["/Admin/Productos<br/>crear, editar, eliminar"]
+        AStock["/Admin/StockCafe<br/>marcas, kilos y bolsas"]
+        AGas["/Admin/Gastos<br/>gastos mensuales"]
+    end
+
+    subgraph Servicios["Servicios de aplicación"]
+        Cart["CarritoService<br/>sesión + stock + IVA"]
+        Opt["OpcionesSeccion<br/>tamaños, leches, sabores, bolsas"]
+        Pdf["ComprobantePdfService<br/>PDF sin librerías externas"]
+        Tok["TokenAccesoMiddleware<br/>token + rol + credencial"]
+    end
+
+    Login --> Rol
+    Register --> Login
+    Rol -->|Administrador| AIndex
+    Rol -->|Cliente| Home
+    Home --> Pan
+    Home --> Beb
+    Home --> Gra
+    Pan --> Orden
+    Beb --> Orden
+    Gra --> Orden
+    Orden --> Conf
+    Conf --> Proceso
+    Proceso --> Seguimiento
+    Home -. compatibilidad .-> Legacy
+    AIndex --> APed
+    AIndex --> AProd
+    AIndex --> AStock
+    AIndex --> AGas
+    Orden --> Cart
+    Pan --> Opt
+    Beb --> Opt
+    Gra --> Opt
+    APed --> Pdf
+    Admin --> Tok
+    Tok -. protege .-> APed
+    Tok -. protege .-> AStock
+    Tok -. protege .-> AGas
