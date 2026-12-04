@@ -103,7 +103,8 @@ else
     </div>
 }
 
-@foreach (var producto in Model.Productos.Where(p => p.EstaDisponible))
+@section Modals {
+@foreach (var producto in Model.Productos.Concat(Model.Especiales).DistinctBy(p => p.Id).Where(p => p.EstaDisponible))
 {
     var tamanos = OpcionesSeccion.TamanosGrano(producto);
     <div class="modal fade" id="grano-@producto.Id" tabindex="-1" aria-labelledby="grano-@(producto.Id)-titulo" aria-hidden="true">
@@ -181,4 +182,5 @@ else
             </div>
         </div>
     </div>
+}
 }

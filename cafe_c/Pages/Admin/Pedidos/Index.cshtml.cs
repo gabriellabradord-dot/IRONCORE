@@ -24,6 +24,7 @@ public class IndexModel : PageModel
     }
 
     public IList<Pedido> OrdenesPendientes { get; private set; } = new List<Pedido>();
+    public IList<Pedido> OrdenesAceptadas { get; private set; } = new List<Pedido>();
     public IList<Pedido> ProximosAEntrega { get; private set; } = new List<Pedido>();
     public IList<Pedido> OrdenesAEntregar { get; private set; } = new List<Pedido>();
     public IList<Pedido> OrdenesEnviadas { get; private set; } = new List<Pedido>();
@@ -43,6 +44,11 @@ public class IndexModel : PageModel
 
         OrdenesPendientes = todos
             .Where(p => p.Estado == EstadoPedido.Pendiente)
+            .OrderBy(p => p.NumeroLlegada)
+            .ToList();
+
+        OrdenesAceptadas = todos
+            .Where(p => p.Estado == EstadoPedido.Aceptada)
             .OrderBy(p => p.NumeroLlegada)
             .ToList();
 
@@ -72,20 +78,69 @@ public class IndexModel : PageModel
             .Sum(p => p.TotalCop);
     }
 
-    
-    
-    
-    
+    /// <summary>
+    /// Paso 1: El Administrador ACEPTA la orden pendiente -> notifica al cliente ("Aceptada").
+    /// </summary>
+    public async Task<IActionResult> OnPostAceptarOrdenAsync(int pedidoId)
+    {
+        var pedido = await _db.Pedidos.FirstOrDefaultAsync(p => p.Id == pedidoId);
+        if (pedido is null || pedido.Estado != EstadoPedido.Pendiente)
+        {
+            TempData["Error"] = "La orden seleccionada no existe o ya fue aceptada.";
+            return RedirectToPage();
+        }
+
+        pedido.Estado = EstadoPedido.Aceptada;
+        pedido.FechaAceptacion = DateTime.Now;
+
+        _db.NotificacionesPedido.Add(new NotificacionPedido
+        {
+            PedidoId = pedido.Id,
+            UsuarioId = pedido.UsuarioId,
+            CodigoPedido = pedido.Codigo,
+            Etapa = "Aceptada",
+            Titulo = "Orden aceptada por la cafetería",
+            Mensaje = $"El administrador aceptó tu orden {pedido.Codigo} y nuestra barra comenzó a prepararla.",
+            Leida = false,
+            FechaCreacion = DateTime.Now
+        });
+
+        await _db.SaveChangesAsync();
+
+        TempData["Success"] = $"Orden {pedido.Codigo} aceptada. Se envió notificación al cliente; ahora confírmala para pasar a entrega.";
+        return RedirectToPage();
+    }
+
+    /// <summary>
+    /// Paso 2: El Administrador CONFIRMA la orden -> pasa a "Próximos a entrega" y notifica al cliente ("Confirmada").
+    /// </summary>
     public async Task<IActionResult> OnPostConfirmarOrdenAsync(
         int pedidoId,
         bool pagoConfirmado,
         string? peticionEspecial)
     {
         var pedido = await _db.Pedidos.FirstOrDefaultAsync(p => p.Id == pedidoId);
-        if (pedido is null || pedido.Estado != EstadoPedido.Pendiente)
+        if (pedido is null || (pedido.Estado != EstadoPedido.Aceptada && pedido.Estado != EstadoPedido.Pendiente))
         {
-            TempData["Error"] = "La orden seleccionada no existe o ya fue procesada.";
+            TempData["Error"] = "La orden seleccionada no existe o ya fue confirmada.";
             return RedirectToPage();
+        }
+
+        var veniaDirectoDePendiente = pedido.Estado == EstadoPedido.Pendiente;
+        if (veniaDirectoDePendiente)
+        {
+            pedido.FechaAceptacion ??= DateTime.Now;
+            _db.NotificacionesPedido.Add(new NotificacionPedido
+            {
+                PedidoId = pedido.Id,
+                UsuarioId = pedido.UsuarioId,
+                CodigoPedido = pedido.Codigo,
+                Etapa = "Aceptada",
+                Titulo = "Orden aceptada por la cafetería",
+                Mensaje = $"El administrador aceptó tu orden {pedido.Codigo}.",
+                Leida = false,
+                FechaCreacion = DateTime.Now
+            });
         }
 
         pedido.PagoConfirmado = pagoConfirmado;
@@ -96,16 +151,27 @@ public class IndexModel : PageModel
         pedido.Estado = EstadoPedido.Confirmada;
         pedido.FechaConfirmacion = DateTime.Now;
 
+        _db.NotificacionesPedido.Add(new NotificacionPedido
+        {
+            PedidoId = pedido.Id,
+            UsuarioId = pedido.UsuarioId,
+            CodigoPedido = pedido.Codigo,
+            Etapa = "Confirmada",
+            Titulo = "Orden confirmada para despacho",
+            Mensaje = $"Tu orden {pedido.Codigo} fue confirmada y entró a asignación de repartidor.",
+            Leida = false,
+            FechaCreacion = DateTime.Now
+        });
+
         await _db.SaveChangesAsync();
 
-        TempData["Success"] = $"Orden {pedido.Codigo} confirmada y enviada a «Próximos a entrega». Asigna ahora uno de los 10 deliveries.";
+        TempData["Success"] = $"Orden {pedido.Codigo} confirmada (notificación enviada al cliente). Asigna ahora uno de los 10 deliveries.";
         return RedirectToPage();
     }
 
-    
-    
-    
-    
+    /// <summary>
+    /// Paso 3: Asigna uno de los 10 deliveries al pedido confirmado y genera el comprobante PDF.
+    /// </summary>
     public async Task<IActionResult> OnPostAsignarDeliveryAsync(int pedidoId, int repartidorId)
     {
         var pedido = await _db.Pedidos
@@ -137,9 +203,6 @@ public class IndexModel : PageModel
         return RedirectToPage();
     }
 
-    
-    
-    
     public async Task<IActionResult> OnGetDescargarPdfAsync(int pedidoId)
     {
         var pedido = await _db.Pedidos
@@ -157,10 +220,10 @@ public class IndexModel : PageModel
         return File(bytes, "application/pdf", $"comprobante-{pedido.Codigo}.pdf");
     }
 
-    
-    
-    
-    
+    /// <summary>
+    /// Paso 4: Anexa el comprobante PDF, cambia el pedido a Enviado y notifica al cliente
+    /// habilitando la descarga de su orden / comprobante.
+    /// </summary>
     public async Task<IActionResult> OnPostAnexarYEnviarAsync(int pedidoId, IFormFile? archivoComprobante)
     {
         var pedido = await _db.Pedidos
@@ -207,15 +270,28 @@ public class IndexModel : PageModel
         pedido.Estado = EstadoPedido.Enviado;
         pedido.FechaEnvio = DateTime.Now;
 
+        var nombreDelivery = pedido.Repartidor is null
+            ? "nuestro repartidor"
+            : $"{pedido.Repartidor.Nombre} (Tlf: {pedido.Repartidor.Telefono})";
+
+        _db.NotificacionesPedido.Add(new NotificacionPedido
+        {
+            PedidoId = pedido.Id,
+            UsuarioId = pedido.UsuarioId,
+            CodigoPedido = pedido.Codigo,
+            Etapa = "Enviada",
+            Titulo = "¡Tu pedido fue enviado!",
+            Mensaje = $"Tu orden {pedido.Codigo} fue despachada con {nombreDelivery}. Ya puedes descargar tu orden / comprobante PDF.",
+            Leida = false,
+            FechaCreacion = DateTime.Now
+        });
+
         await _db.SaveChangesAsync();
 
-        TempData["Success"] = $"¡Pedido enviado! La orden {pedido.Codigo} fue despachada con su comprobante PDF anexado.";
+        TempData["Success"] = $"¡Pedido enviado! La orden {pedido.Codigo} fue despachada, se notificó al cliente y se habilitó su comprobante PDF.";
         return RedirectToPage();
     }
 
-    
-    
-    
     public async Task<IActionResult> OnPostCancelarOrdenAsync(int pedidoId)
     {
         var pedido = await _db.Pedidos

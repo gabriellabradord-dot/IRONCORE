@@ -103,7 +103,7 @@ app.UseAuthorization();
 app.MapRazorPages();
 
 
-app.MapGet("/productos", () => Results.Redirect("/Tienda"));
+app.MapGet("/productos", () => Results.Redirect("/Index"));
 
 
 app.MapGet("/api/catalogo", async (CafeDbContext db) =>

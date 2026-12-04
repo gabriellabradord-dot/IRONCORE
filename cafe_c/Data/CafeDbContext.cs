@@ -3,9 +3,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CafeC.Data;
 
-
-
-
 public class CafeDbContext : DbContext
 {
     public CafeDbContext(DbContextOptions<CafeDbContext> options) : base(options)
@@ -19,8 +16,11 @@ public class CafeDbContext : DbContext
     public DbSet<StockMarcaCafe> StockMarcasCafe => Set<StockMarcaCafe>();
     public DbSet<GastoMensual> GastosMensuales => Set<GastoMensual>();
     public DbSet<Repartidor> Repartidores => Set<Repartidor>();
+    public DbSet<OrdenCliente> OrdenesCliente => Set<OrdenCliente>();
+    public DbSet<DetalleOrdenCliente> DetallesOrdenCliente => Set<DetalleOrdenCliente>();
     public DbSet<Pedido> Pedidos => Set<Pedido>();
     public DbSet<DetallePedido> DetallesPedido => Set<DetallePedido>();
+    public DbSet<NotificacionPedido> NotificacionesPedido => Set<NotificacionPedido>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -72,14 +72,15 @@ public class CafeDbContext : DbContext
             entity.ToTable("Usuarios");
             entity.HasKey(u => u.Id);
             entity.Property(u => u.NombreCompleto).IsRequired().HasMaxLength(100);
-            entity.Property(u => u.NombreUsuario).HasColumnName("Usuario").IsRequired().HasMaxLength(40);
-            entity.Property(u => u.Email).HasMaxLength(120);
-            entity.Property(u => u.Contrasena).IsRequired().HasMaxLength(120);
+            entity.Property(u => u.NombreUsuario).HasColumnName("Usuario").IsRequired().HasMaxLength(80);
+            entity.Property(u => u.Email).IsRequired().HasMaxLength(120);
+            entity.Property(u => u.Contrasena).IsRequired().HasMaxLength(260);
             entity.Property(u => u.Rol).HasConversion<string>().HasMaxLength(30).IsRequired();
             entity.Property(u => u.Activo).HasDefaultValue(true);
             entity.Property(u => u.FechaRegistro).IsRequired();
 
             entity.HasIndex(u => u.NombreUsuario).IsUnique().HasDatabaseName("IX_Usuarios_Usuario_Unico");
+            entity.HasIndex(u => u.Email).IsUnique().HasDatabaseName("IX_Usuarios_Email_Unico");
         });
 
         modelBuilder.Entity<TokenAcceso>(entity =>
@@ -88,6 +89,9 @@ public class CafeDbContext : DbContext
             entity.HasKey(t => t.Id);
             entity.Property(t => t.Token).IsRequired().HasMaxLength(120);
             entity.Property(t => t.Rol).HasConversion<string>().HasMaxLength(30).IsRequired();
+            entity.Property(t => t.TipoCredencial).IsRequired().HasMaxLength(40);
+            entity.Property(t => t.PermisosAsignados).IsRequired().HasMaxLength(240);
+            entity.Property(t => t.ClaveFirma).HasMaxLength(120);
             entity.Property(t => t.Descripcion).HasMaxLength(200);
             entity.Property(t => t.Activo).HasDefaultValue(true);
             entity.Property(t => t.FechaCreacion).IsRequired();
@@ -150,10 +154,61 @@ public class CafeDbContext : DbContext
             entity.HasIndex(r => r.Codigo).IsUnique().HasDatabaseName("IX_Repartidores_Codigo_Unico");
         });
 
+        modelBuilder.Entity<OrdenCliente>(entity =>
+        {
+            entity.ToTable("OrdenesCliente");
+            entity.HasKey(o => o.Id);
+            entity.Property(o => o.ClaveSesion).IsRequired().HasMaxLength(80);
+            entity.Property(o => o.EstadoOrden).IsRequired().HasMaxLength(20);
+
+            var subPan = entity.Property(o => o.SubtotalPanaderiaCop).IsRequired();
+            var subBeb = entity.Property(o => o.SubtotalBebidasCop).IsRequired();
+            var subGra = entity.Property(o => o.SubtotalCafeGranoCop).IsRequired();
+            var imp = entity.Property(o => o.ImpuestoCop).IsRequired();
+            var tot = entity.Property(o => o.TotalCop).IsRequired();
+            if (esSqlite)
+            {
+                subPan.HasConversion<double>();
+                subBeb.HasConversion<double>();
+                subGra.HasConversion<double>();
+                imp.HasConversion<double>();
+                tot.HasConversion<double>();
+            }
+
+            entity.HasOne(o => o.Usuario)
+                .WithMany(u => u.OrdenesCliente)
+                .HasForeignKey(o => o.UsuarioId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<DetalleOrdenCliente>(entity =>
+        {
+            entity.ToTable("DetallesOrdenCliente");
+            entity.HasKey(d => d.Id);
+            entity.Property(d => d.Seccion).IsRequired().HasMaxLength(20);
+            entity.Property(d => d.NombreProducto).IsRequired().HasMaxLength(100);
+            entity.Property(d => d.Configuracion).HasMaxLength(240);
+            entity.Property(d => d.ComentarioItem).HasMaxLength(120);
+            var unitProp = entity.Property(d => d.PrecioUnitarioCop).IsRequired();
+            if (esSqlite) unitProp.HasConversion<double>();
+            entity.Property(d => d.Cantidad).IsRequired();
+
+            entity.HasOne(d => d.OrdenCliente)
+                .WithMany(o => o.Detalles)
+                .HasForeignKey(d => d.OrdenClienteId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(d => d.Producto)
+                .WithMany()
+                .HasForeignKey(d => d.ProductoId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
         modelBuilder.Entity<Pedido>(entity =>
         {
             entity.ToTable("Pedidos");
             entity.HasKey(p => p.Id);
+            entity.Property(p => p.OrdenClienteId).IsRequired();
             entity.Property(p => p.NumeroLlegada).IsRequired();
             entity.Property(p => p.Codigo).IsRequired().HasMaxLength(24);
             entity.Property(p => p.NombreCliente).IsRequired().HasMaxLength(80);
@@ -185,8 +240,14 @@ public class CafeDbContext : DbContext
             entity.Property(p => p.ComprobanteAnexadoRuta).HasMaxLength(260);
             entity.Property(p => p.FechaCreacion).IsRequired();
 
+            entity.HasIndex(p => p.OrdenClienteId).IsUnique().HasDatabaseName("IX_Pedidos_OrdenClienteId_Unico");
             entity.HasIndex(p => p.Codigo).IsUnique().HasDatabaseName("IX_Pedidos_Codigo_Unico");
             entity.HasIndex(p => p.NumeroLlegada).IsUnique().HasDatabaseName("IX_Pedidos_NumeroLlegada_Unico");
+
+            entity.HasOne(p => p.OrdenCliente)
+                .WithOne(o => o.PedidoGenerado)
+                .HasForeignKey<Pedido>(p => p.OrdenClienteId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasOne(p => p.Usuario)
                 .WithMany(u => u.Pedidos)
@@ -220,6 +281,28 @@ public class CafeDbContext : DbContext
                 .WithMany(p => p.DetallesPedido)
                 .HasForeignKey(d => d.ProductoId)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<NotificacionPedido>(entity =>
+        {
+            entity.ToTable("NotificacionesPedido");
+            entity.HasKey(n => n.Id);
+            entity.Property(n => n.CodigoPedido).IsRequired().HasMaxLength(24);
+            entity.Property(n => n.Etapa).IsRequired().HasMaxLength(20);
+            entity.Property(n => n.Titulo).IsRequired().HasMaxLength(120);
+            entity.Property(n => n.Mensaje).IsRequired().HasMaxLength(300);
+            entity.Property(n => n.Leida).HasDefaultValue(false);
+            entity.Property(n => n.FechaCreacion).IsRequired();
+
+            entity.HasOne(n => n.Pedido)
+                .WithMany(p => p.Notificaciones)
+                .HasForeignKey(n => n.PedidoId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(n => n.Usuario)
+                .WithMany(u => u.Notificaciones)
+                .HasForeignKey(n => n.UsuarioId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

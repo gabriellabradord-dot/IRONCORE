@@ -1,4 +1,4 @@
-
+-- Migración 009: Tabla DetallesPedido (items confirmados del pedido)
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS DetallesPedido (

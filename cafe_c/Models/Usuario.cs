@@ -3,9 +3,6 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CafeC.Models;
 
-
-
-
 public class Usuario
 {
     public int Id { get; set; }
@@ -17,17 +14,18 @@ public class Usuario
 
     [Display(Name = "Usuario")]
     [Required(ErrorMessage = "El nombre de usuario es obligatorio.")]
-    [StringLength(40, MinimumLength = 3, ErrorMessage = "El usuario debe tener entre 3 y 40 caracteres.")]
+    [StringLength(80, MinimumLength = 3, ErrorMessage = "El usuario debe tener entre 3 y 80 caracteres.")]
     public string NombreUsuario { get; set; } = string.Empty;
 
     [Display(Name = "Correo electrónico")]
+    [Required(ErrorMessage = "El correo electrónico es obligatorio.")]
     [EmailAddress(ErrorMessage = "Ingresa un correo electrónico válido.")]
     [StringLength(120)]
-    public string? Email { get; set; }
+    public string Email { get; set; } = string.Empty;
 
-    [Display(Name = "Contraseña")]
-    [Required(ErrorMessage = "La contraseña es obligatoria.")]
-    [StringLength(120, MinimumLength = 4, ErrorMessage = "La contraseña debe tener al menos 4 caracteres.")]
+    [Display(Name = "Contraseña (hash)")]
+    [Required]
+    [StringLength(260)]
     public string Contrasena { get; set; } = string.Empty;
 
     [Display(Name = "Rol")]
@@ -39,7 +37,9 @@ public class Usuario
     public DateTime FechaRegistro { get; set; } = DateTime.Now;
 
     public ICollection<Pedido> Pedidos { get; set; } = new List<Pedido>();
+    public ICollection<OrdenCliente> OrdenesCliente { get; set; } = new List<OrdenCliente>();
     public ICollection<TokenAcceso> Tokens { get; set; } = new List<TokenAcceso>();
+    public ICollection<NotificacionPedido> Notificaciones { get; set; } = new List<NotificacionPedido>();
 
     [NotMapped]
     public string Iniciales => string.IsNullOrWhiteSpace(NombreCompleto)

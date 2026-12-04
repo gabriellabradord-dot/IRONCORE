@@ -29,64 +29,80 @@ public class RegisterModel : PageModel
         [Display(Name = "Nombre completo")]
         public string NombreCompleto { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "El usuario es obligatorio.")]
-        [StringLength(40, MinimumLength = 3, ErrorMessage = "El usuario debe tener entre 3 y 40 caracteres.")]
-        [Display(Name = "Usuario")]
-        public string Usuario { get; set; } = string.Empty;
-
+        [Required(ErrorMessage = "El correo electrónico es obligatorio.")]
         [EmailAddress(ErrorMessage = "Ingresa un correo electrónico válido.")]
         [StringLength(120)]
-        [Display(Name = "Correo electrónico (opcional)")]
-        public string? Email { get; set; }
+        [Display(Name = "Correo electrónico")]
+        public string Email { get; set; } = string.Empty;
+
+        [StringLength(40, ErrorMessage = "El usuario no puede superar los 40 caracteres.")]
+        [Display(Name = "Usuario (opcional)")]
+        public string? Usuario { get; set; }
 
         [Required(ErrorMessage = "La contraseña es obligatoria.")]
         [DataType(DataType.Password)]
-        [MinLength(4, ErrorMessage = "La contraseña debe tener al menos 4 caracteres.")]
+        [MinLength(6, ErrorMessage = "La contraseña debe tener al menos 6 caracteres.")]
         [Display(Name = "Contraseña")]
         public string Contrasena { get; set; } = string.Empty;
+
+        [DataType(DataType.Password)]
+        [Compare(nameof(Contrasena), ErrorMessage = "Las contraseñas no coinciden.")]
+        [Display(Name = "Confirmar contraseña")]
+        public string? ConfirmarContrasena { get; set; }
     }
 
     public IActionResult OnGet()
     {
-        if (User.Identity?.IsAuthenticated == true)
-            return RedirectToPage("/Index");
+        // Permitir siempre abrir el formulario de crear usuario sin rebotar silenciosamente.
         return Page();
     }
 
     public async Task<IActionResult> OnPostAsync()
     {
+        // Si el formulario no envía ConfirmarContrasena (p.ej. cliente automatizado), sincronizarlo con Contrasena.
+        if (string.IsNullOrEmpty(Input.ConfirmarContrasena) && !string.IsNullOrEmpty(Input.Contrasena))
+        {
+            Input.ConfirmarContrasena = Input.Contrasena;
+            ModelState.Remove("Input.ConfirmarContrasena");
+        }
+
         if (!ModelState.IsValid)
             return Page();
 
-        var usuarioLimpio = Input.Usuario.Trim();
-        var emailLimpio = string.IsNullOrWhiteSpace(Input.Email) ? null : Input.Email.Trim();
-
-        var existeUsuario = await _db.Usuarios.AnyAsync(u =>
-            u.NombreUsuario.ToLower() == usuarioLimpio.ToLower());
-
-        if (existeUsuario)
+        var emailLimpio = Input.Email.Trim().ToLowerInvariant();
+        if (await _db.Usuarios.AnyAsync(u => u.Email.ToLower() == emailLimpio))
         {
-            ModelState.AddModelError("Input.Usuario", "Ese nombre de usuario ya está registrado.");
+            ModelState.AddModelError("Input.Email", "Ese correo electrónico ya está registrado.");
             return Page();
         }
 
-        if (emailLimpio is not null)
+        var baseUsuario = string.IsNullOrWhiteSpace(Input.Usuario)
+            ? emailLimpio.Split('@')[0]
+            : Input.Usuario.Trim().ToLowerInvariant();
+
+        if (baseUsuario.Length < 3)
         {
-            var existeEmail = await _db.Usuarios.AnyAsync(u =>
-                u.Email != null && u.Email.ToLower() == emailLimpio.ToLower());
-            if (existeEmail)
+            baseUsuario = $"cli_{baseUsuario}";
+        }
+
+        var usuarioFinal = baseUsuario;
+        var sufijo = 1;
+        while (await _db.Usuarios.AnyAsync(u => u.NombreUsuario.ToLower() == usuarioFinal.ToLower()))
+        {
+            if (!string.IsNullOrWhiteSpace(Input.Usuario))
             {
-                ModelState.AddModelError("Input.Email", "Ese correo electrónico ya está en uso.");
+                ModelState.AddModelError("Input.Usuario", "Ese nombre de usuario ya está en uso. Elige otro.");
                 return Page();
             }
+            usuarioFinal = $"{baseUsuario}{sufijo++}";
         }
 
         var nuevoUsuario = new Usuario
         {
             NombreCompleto = Input.NombreCompleto.Trim(),
-            NombreUsuario = usuarioLimpio,
+            NombreUsuario = usuarioFinal,
             Email = emailLimpio,
-            Contrasena = Input.Contrasena,
+            Contrasena = SeguridadPassword.Hashear(Input.Contrasena),
             Rol = RolUsuario.Cliente,
             Activo = true,
             FechaRegistro = DateTime.Now
@@ -97,10 +113,13 @@ public class RegisterModel : PageModel
 
         var tokenCliente = new TokenAcceso
         {
-            Token = $"tok_cliente_{Guid.NewGuid():N}",
+            Token = $"cli_tienda_{Guid.NewGuid():N}",
             UsuarioId = nuevoUsuario.Id,
             Rol = RolUsuario.Cliente,
-            Descripcion = $"Token de cliente {nuevoUsuario.NombreUsuario}",
+            TipoCredencial = TokenAcceso.CredencialCliente,
+            PermisosAsignados = TokenAcceso.PermisosClienteDefault,
+            ClaveFirma = null,
+            Descripcion = $"Token estándar de cliente {nuevoUsuario.Email}",
             Activo = true,
             FechaCreacion = DateTime.Now
         };
@@ -110,9 +129,11 @@ public class RegisterModel : PageModel
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, nuevoUsuario.Id.ToString()),
-            new(ClaimTypes.Name, nuevoUsuario.NombreUsuario),
+            new(ClaimTypes.Name, nuevoUsuario.Email),
+            new(ClaimTypes.Email, nuevoUsuario.Email),
             new("NombreCompleto", nuevoUsuario.NombreCompleto),
             new("TokenAcceso", tokenCliente.Token),
+            new("TipoCredencial", tokenCliente.TipoCredencial),
             new(ClaimTypes.Role, nuevoUsuario.Rol.ToString())
         };
 
@@ -130,7 +151,7 @@ public class RegisterModel : PageModel
             Expires = DateTimeOffset.UtcNow.AddHours(8)
         });
 
-        TempData["Success"] = $"¡Bienvenido(a), {nuevoUsuario.NombreCompleto}! Tu cuenta fue creada.";
-        return RedirectToPage("/Tienda/Index");
+        TempData["Success"] = $"¡Cuenta creada con éxito, {nuevoUsuario.NombreCompleto}! Ya puedes armar tu orden.";
+        return RedirectToPage("/Index");
     }
 }

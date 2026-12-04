@@ -1,0 +1,258 @@
+@page
+@model CafeC.Pages.ProcesoPedido.IndexModel
+@{
+    ViewData["Title"] = "Proceso del Pedido";
+    ViewData["Eyebrow"] = "Notificaciones y Comprobante de Entrega";
+
+    int NivelPaso(EstadoPedido est) => est switch
+    {
+        EstadoPedido.Pendiente => 1,
+        EstadoPedido.Aceptada => 2,
+        EstadoPedido.Confirmada => 3,
+        EstadoPedido.Enviado => 4,
+        EstadoPedido.Entregado => 4,
+        _ => 0
+    };
+}
+
+<div class="page-head">
+    <div>
+        <span class="hero__tag"><i class="fa-solid fa-bell"></i> Estado en vivo</span>
+        <h2>Proceso de tu pedido</h2>
+        <p>Aquí recibes las notificaciones cada vez que el administrador <strong>acepte</strong>, <strong>confirme</strong> y <strong>envíe</strong> tu orden. Cuando se envíe, podrás descargar tu comprobante en PDF.</p>
+    </div>
+    <div class="page-head__actions">
+        <a asp-page="/ProcesoPedido/Index" asp-route-Codigo="@Model.Codigo" class="btn btn-ghost">
+            <i class="fa-solid fa-arrows-rotate"></i> Actualizar estado
+        </a>
+        <a asp-page="/Panaderia/Index" class="btn btn-accent">
+            <i class="fa-solid fa-mug-hot"></i> Seguir pidiendo
+        </a>
+    </div>
+</div>
+
+<!-- Buscador opcional por código de orden -->
+<form method="get" class="filter-bar mb-4">
+    <div class="filter-search">
+        <i class="fa-solid fa-receipt"></i>
+        <input type="search" name="Codigo" value="@Model.Codigo" class="form-control" placeholder="¿Tienes un código de orden (ej. CF-20261204-1001)? Vincúlalo aquí…" aria-label="Código de orden" />
+    </div>
+    <button type="submit" class="btn btn-ghost"><i class="fa-solid fa-magnifying-glass"></i> Consultar orden</button>
+</form>
+
+<!-- =======================================================================
+     BANDEJA DE NOTIFICACIONES DEL CLIENTE (ACEPTADA / CONFIRMADA / ENVIADA)
+     ======================================================================= -->
+<section class="panel mb-4">
+    <div class="panel__head">
+        <h2 class="panel__title">
+            <i class="fa-solid fa-bell"></i>
+            <span>
+                Notificaciones de tus órdenes
+                <small>@(Model.SinLeerCount > 0 ? $"{Model.SinLeerCount} notificación(es) nueva(s)" : "Estás al día")</small>
+            </span>
+        </h2>
+        @if (Model.SinLeerCount > 0)
+        {
+            <form method="post" asp-page-handler="MarcarLeidas" class="m-0">
+                <button type="submit" class="btn btn-ghost btn-sm">
+                    <i class="fa-solid fa-check-double"></i> Marcar leídas
+                </button>
+            </form>
+        }
+    </div>
+    <div class="panel__body">
+        @if (Model.Notificaciones.Count == 0)
+        {
+            <p class="text-muted mb-0">Aún no han llegado notificaciones. En cuanto el administrador acepte tu orden aparecerá aquí el primer aviso.</p>
+        }
+        else
+        {
+            <div class="d-grid gap-2">
+                @foreach (var notif in Model.Notificaciones)
+                {
+                    var icono = notif.Etapa switch
+                    {
+                        "Aceptada" => "fa-solid fa-mug-hot",
+                        "Confirmada" => "fa-solid fa-clipboard-check",
+                        "Enviada" => "fa-solid fa-truck-fast",
+                        _ => "fa-solid fa-bell"
+                    };
+                    var borde = !notif.Leida ? "var(--gold)" : "var(--border)";
+                    <div class="p-3 d-flex justify-content-between align-items-center flex-wrap gap-3"
+                         style="background:rgba(0,0,0,.3);border:1px solid @borde;border-left:4px solid var(--gold);">
+                        <div class="d-flex align-items-start gap-3">
+                            <span class="stat-card__icon" style="width:42px;height:42px;font-size:1rem;">
+                                <i class="@icono"></i>
+                            </span>
+                            <div>
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <strong>@notif.Titulo</strong>
+                                    <span class="chip">@notif.CodigoPedido</span>
+                                    @if (!notif.Leida)
+                                    {
+                                        <span class="badge-state badge-state--ok">Nueva</span>
+                                    }
+                                </div>
+                                <p class="mb-0 mt-1" style="color:var(--muted);font-size:.9rem;">@notif.Mensaje</p>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <small class="text-muted d-block">@notif.FechaCreacion.ToString("dd/MM/yyyy HH:mm")</small>
+                            @if (notif.Etapa == "Enviada")
+                            {
+                                <a asp-page-handler="DescargarComprobante" asp-route-codigo="@notif.CodigoPedido" class="btn btn-neon btn-sm mt-1">
+                                    <i class="fa-solid fa-file-pdf"></i> Descargar comprobante
+                                </a>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<!-- =======================================================================
+     LISTADO Y LÍNEA DE PROGRESO DE LAS ÓRDENES DEL CLIENTE (SIN ID NI N° LLEGADA)
+     ======================================================================= -->
+@if (Model.MisPedidos.Count == 0)
+{
+    <div class="panel">
+        <div class="empty-state">
+            <span class="empty-state__icon"><i class="fa-solid fa-mug-saucer"></i></span>
+            <h3>Aún no tienes órdenes en proceso</h3>
+            <p>Elige algo en Panadería, Bebidas o Café-Grano y confirma tu orden para seguir aquí cada etapa en vivo.</p>
+            <a asp-page="/Panaderia/Index" class="btn btn-accent">Explorar la carta</a>
+        </div>
+    </div>
+}
+else
+{
+    @foreach (var orden in Model.MisPedidos)
+    {
+        var paso = NivelPaso(orden.Estado);
+        var enviada = orden.Estado == EstadoPedido.Enviado || orden.Estado == EstadoPedido.Entregado;
+
+        <section class="panel mb-4">
+            <div class="panel__head">
+                <h2 class="panel__title">
+                    <i class="fa-solid fa-receipt"></i>
+                    <span>Orden @orden.Codigo <small>Registrada el @orden.FechaCreacion.ToString("dd/MM/yyyy HH:mm")</small></span>
+                </h2>
+                <span class="@orden.Estado.BadgeClass()">@orden.Estado.ToDisplayName()</span>
+            </div>
+            <div class="panel__body">
+                @if (orden.Estado == EstadoPedido.Cancelado)
+                {
+                    <div class="alert alert-rocky alert-rocky--danger mb-3">
+                        <i class="fa-solid fa-circle-xmark"></i>
+                        <span>Esta orden fue cancelada.</span>
+                    </div>
+                }
+                else
+                {
+                    <!-- Línea de proceso de 4 etapas -->
+                    <div class="row g-2 mb-4 text-center">
+                        <div class="col-6 col-md-3">
+                            <div class="p-3 h-100" style="border:1px solid @(paso >= 1 ? "var(--gold)" : "var(--border)");background:@(paso >= 1 ? "rgba(212,160,23,.12)" : "rgba(0,0,0,.2)");">
+                                <i class="fa-solid fa-paper-plane mb-1" style="color:@(paso >= 1 ? "var(--gold-2)" : "var(--muted-2)");"></i>
+                                <div class="small fw-bold">1. Orden recibida</div>
+                                <small class="text-muted">En espera de aceptación</small>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="p-3 h-100" style="border:1px solid @(paso >= 2 ? "var(--gold)" : "var(--border)");background:@(paso >= 2 ? "rgba(212,160,23,.12)" : "rgba(0,0,0,.2)");">
+                                <i class="fa-solid fa-fire-burner mb-1" style="color:@(paso >= 2 ? "var(--gold-2)" : "var(--muted-2)");"></i>
+                                <div class="small fw-bold">2. Orden aceptada</div>
+                                <small class="text-muted">Preparando en barra</small>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="p-3 h-100" style="border:1px solid @(paso >= 3 ? "var(--gold)" : "var(--border)");background:@(paso >= 3 ? "rgba(212,160,23,.12)" : "rgba(0,0,0,.2)");">
+                                <i class="fa-solid fa-clipboard-check mb-1" style="color:@(paso >= 3 ? "var(--gold-2)" : "var(--muted-2)");"></i>
+                                <div class="small fw-bold">3. Orden confirmada</div>
+                                <small class="text-muted">Asignando repartidor</small>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="p-3 h-100" style="border:1px solid @(paso >= 4 ? "var(--success)" : "var(--border)");background:@(paso >= 4 ? "rgba(155,210,122,.14)" : "rgba(0,0,0,.2)");">
+                                <i class="fa-solid fa-truck-fast mb-1" style="color:@(paso >= 4 ? "var(--success)" : "var(--muted-2)");"></i>
+                                <div class="small fw-bold">4. Pedido enviado</div>
+                                <small class="text-muted">Comprobante listo</small>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                @if (enviada)
+                {
+                    <div class="p-3 mb-4 d-flex justify-content-between align-items-center flex-wrap gap-3"
+                         style="background:rgba(34,92,54,.35);border:1px solid rgba(125,255,154,.45);">
+                        <div>
+                            <strong class="d-block" style="color:#d8ffe1;">
+                                <i class="fa-solid fa-circle-check me-1"></i> ¡Tu pedido ya fue enviado!
+                            </strong>
+                            <small style="color:var(--text);">
+                                @(orden.Repartidor is not null
+                                    ? $"Repartidor asignado: {orden.Repartidor.Nombre} · Tlf: {orden.Repartidor.Telefono} ({orden.Repartidor.Vehiculo})"
+                                    : "Tu orden ya salió a entrega.")
+                            </small>
+                        </div>
+                        <a asp-page-handler="DescargarComprobante" asp-route-codigo="@orden.Codigo" class="btn btn-neon">
+                            <i class="fa-solid fa-file-pdf"></i> Descargar mi orden / comprobante (PDF)
+                        </a>
+                    </div>
+                }
+
+                <div class="row g-4">
+                    <div class="col-lg-7">
+                        <h4 class="mb-2" style="font-size:1.2rem;">Productos de tu orden</h4>
+                        <div class="table-wrap">
+                            <table class="gc-table table-cards">
+                                <thead>
+                                    <tr>
+                                        <th>Sección</th>
+                                        <th>Producto y opciones</th>
+                                        <th class="text-end">Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var d in orden.Detalles)
+                                    {
+                                        <tr>
+                                            <td data-label="Sección"><span class="chip">@d.Seccion</span></td>
+                                            <td data-label="Producto">
+                                                <strong>@d.Cantidad × @d.NombreProducto</strong>
+                                                @if (!string.IsNullOrWhiteSpace(d.Configuracion))
+                                                {
+                                                    <span class="cell-sub">@d.Configuracion</span>
+                                                }
+                                            </td>
+                                            <td class="text-end" data-label="Subtotal"><strong>@d.SubtotalFormateado</strong></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="col-lg-5">
+                        <div class="summary-item"><span>Entrega</span><strong>@orden.MesaODireccion</strong></div>
+                        <div class="summary-item">
+                            <span>Pago</span>
+                            <strong>@(orden.PagoConfirmado ? "Pagado" : $"Contra-entrega · {orden.TotalFormateado}")</strong>
+                        </div>
+                        <div class="summary-item"><span>Panadería</span><strong>@orden.SubtotalPanaderiaCop.ToCop()</strong></div>
+                        <div class="summary-item"><span>Bebidas</span><strong>@orden.SubtotalBebidasCop.ToCop()</strong></div>
+                        <div class="summary-item"><span>Café-Grano</span><strong>@orden.SubtotalCafeGranoCop.ToCop()</strong></div>
+                        <div class="summary-item"><span>Impuesto (8%)</span><strong>@orden.ImpuestoCop.ToCop()</strong></div>
+                        <div class="summary-item mt-2">
+                            <span>Total</span>
+                            <span class="price-tag">@orden.TotalFormateado</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    }
+}

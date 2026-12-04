@@ -3,13 +3,16 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CafeC.Models;
 
-
-
-
-
+/// <summary>
+/// Pedido registrado en la cola del Administrador únicamente después de que el cliente
+/// confirma su OrdenCliente (conectado por OrdenClienteId).
+/// </summary>
 public class Pedido
 {
     public int Id { get; set; }
+
+    public int OrdenClienteId { get; set; }
+    public OrdenCliente? OrdenCliente { get; set; }
 
     public int NumeroLlegada { get; set; }
 
@@ -33,6 +36,7 @@ public class Pedido
     public string? TelefonoContacto { get; set; }
 
     [Display(Name = "Modalidad de entrega")]
+    [Required]
     public ModalidadEntrega ModalidadEntrega { get; set; } = ModalidadEntrega.Domicilio;
 
     [Display(Name = "Dirección de entrega")]
@@ -44,9 +48,6 @@ public class Pedido
     [Required]
     public MetodoPago MetodoPago { get; set; } = MetodoPago.Efectivo;
 
-    
-    
-    
     [Required]
     [StringLength(30)]
     public string EstadoPago { get; set; } = "pago-contra-entrega";
@@ -72,11 +73,18 @@ public class Pedido
     public string? ComprobanteAnexadoRuta { get; set; }
 
     public DateTime FechaCreacion { get; set; } = DateTime.Now;
+    public DateTime? FechaAceptacion { get; set; }
     public DateTime? FechaConfirmacion { get; set; }
     public DateTime? FechaEnvio { get; set; }
 
     public ICollection<DetallePedido> Detalles { get; set; } = new List<DetallePedido>();
+    public ICollection<NotificacionPedido> Notificaciones { get; set; } = new List<NotificacionPedido>();
 
     [NotMapped]
     public string TotalFormateado => TotalCop.ToCop();
+
+    [NotMapped]
+    public bool TieneComprobanteListoParaCliente =>
+        (Estado == EstadoPedido.Enviado || Estado == EstadoPedido.Entregado) &&
+        (!string.IsNullOrWhiteSpace(ComprobanteAnexadoRuta) || !string.IsNullOrWhiteSpace(ComprobanteGeneradoRuta) || RepartidorId.HasValue);
 }

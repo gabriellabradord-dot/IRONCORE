@@ -36,7 +36,7 @@ public class IndexModel : PageModel
             .OrderByDescending(p => p.NumeroLlegada)
             .ToListAsync();
 
-        OrdenesPendientesCount = pedidos.Count(p => p.Estado == EstadoPedido.Pendiente);
+        OrdenesPendientesCount = pedidos.Count(p => p.Estado == EstadoPedido.Pendiente || p.Estado == EstadoPedido.Aceptada);
         ProximosAEntregaCount = pedidos.Count(p => p.Estado == EstadoPedido.Confirmada && p.RepartidorId is null);
         OrdenesAEntregarCount = pedidos.Count(p => p.Estado == EstadoPedido.Confirmada && p.RepartidorId is not null);
         OrdenesEnviadasCount = pedidos.Count(p => p.Estado == EstadoPedido.Enviado || p.Estado == EstadoPedido.Entregado);

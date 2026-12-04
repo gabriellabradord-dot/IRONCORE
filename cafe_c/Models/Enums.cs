@@ -3,9 +3,6 @@ using System.Reflection;
 
 namespace CafeC.Models;
 
-
-
-
 public enum RolUsuario
 {
     [Display(Name = "Cliente")]
@@ -14,9 +11,6 @@ public enum RolUsuario
     [Display(Name = "Administrador")]
     Administrador = 1
 }
-
-
-
 
 public enum ModalidadEntrega
 {
@@ -30,29 +24,29 @@ public enum ModalidadEntrega
     Domicilio = 2
 }
 
-
-
-
+/// <summary>
+/// Ciclo de vida completo: Pendiente -> Aceptada -> Confirmada -> Enviado -> Entregado / Cancelado.
+/// </summary>
 public enum EstadoPedido
 {
     [Display(Name = "Orden Pendiente")]
     Pendiente = 0,
 
-    [Display(Name = "Confirmada")]
-    Confirmada = 1,
+    [Display(Name = "Orden Aceptada")]
+    Aceptada = 1,
+
+    [Display(Name = "Orden Confirmada")]
+    Confirmada = 2,
 
     [Display(Name = "Pedido Enviado")]
-    Enviado = 2,
+    Enviado = 3,
 
     [Display(Name = "Entregado")]
-    Entregado = 3,
+    Entregado = 4,
 
     [Display(Name = "Cancelado")]
-    Cancelado = 4
+    Cancelado = 5
 }
-
-
-
 
 public enum MetodoPago
 {
@@ -65,9 +59,6 @@ public enum MetodoPago
     [Display(Name = "Tarjeta débito o crédito")]
     Tarjeta = 2
 }
-
-
-
 
 public enum CategoriaGasto
 {
@@ -108,6 +99,7 @@ public static class EstadoPedidoExtensions
     public static string BadgeClass(this EstadoPedido estado) => estado switch
     {
         EstadoPedido.Pendiente => "badge-state badge-state--warn",
+        EstadoPedido.Aceptada => "type-badge type-badge--calibracion",
         EstadoPedido.Confirmada => "type-badge type-badge--calibracion",
         EstadoPedido.Enviado => "badge-state badge-state--ok",
         EstadoPedido.Entregado => "badge-state badge-state--ok",

@@ -1,4 +1,7 @@
 @inject CarritoService Orden
+@inject CafeC.Data.CafeDbContext Db
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
 @{
     var paginaActual = ViewContext.RouteData.Values["page"]?.ToString() ?? "/Index";
     string Activo(params string[] rutas) => rutas.Any(r => paginaActual.StartsWith(r, StringComparison.OrdinalIgnoreCase)) ? "is-active" : "";
@@ -8,6 +11,18 @@
     var countBebidas = Orden.ObtenerPorSeccion("bebidas").Sum(i => i.Cantidad);
     var countGrano = Orden.ObtenerPorSeccion("cafe-grano").Sum(i => i.Cantidad);
     var autenticado = User.Identity?.IsAuthenticated == true;
+
+    int? usuarioIdActual = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var uid) ? uid : null;
+    var codigosSesion = Orden.ObtenerCodigosPedidosSesion();
+    var notificacionesSinLeer = 0;
+    if (usuarioIdActual.HasValue || codigosSesion.Count > 0)
+    {
+        notificacionesSinLeer = Db.NotificacionesPedido
+            .AsNoTracking()
+            .Count(n => !n.Leida && (
+                (usuarioIdActual.HasValue && n.UsuarioId == usuarioIdActual.Value) ||
+                codigosSesion.Contains(n.CodigoPedido.ToUpper())));
+    }
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -39,7 +54,6 @@
 <body>
     <div class="grain" aria-hidden="true"></div>
 
-    
     <button class="fight-menu-btn" id="fightMenuBtn" type="button" aria-controls="fightMenu" aria-expanded="false" aria-label="Abrir menú de la cafetería">
         <span class="fight-menu-btn__ring"></span>
         <span class="fight-menu-btn__bars" aria-hidden="true">
@@ -48,7 +62,6 @@
         <span class="fight-menu-btn__label">CARTA</span>
     </button>
 
-    
     <aside class="fight-menu" id="fightMenu" aria-hidden="true">
         <div class="fight-menu__backdrop" data-menu-close></div>
         <div class="fight-menu__panel glass-panel d-flex flex-column justify-content-between">
@@ -109,7 +122,7 @@
                     </a>
                 </nav>
 
-                
+                <!-- Resumen de La Orden + Acceso a Proceso del Pedido con notificaciones -->
                 <div class="menu-order-box mt-4">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <span class="fight-menu__kicker mb-0"><i class="fa-solid fa-receipt me-1"></i> Tu Orden en Curso</span>
@@ -120,9 +133,18 @@
                         <span><i class="fa-solid fa-mug-hot"></i> Bebidas: <strong>@countBebidas</strong></span>
                         <span><i class="fa-solid fa-bag-shopping"></i> Grano: <strong>@countGrano</strong></span>
                     </div>
-                    <a asp-page="/Orden/Index" class="btn btn-neon w-100">
-                        <i class="fa-solid fa-clipboard-check"></i> Ver La Orden (@unidadesOrden items)
-                    </a>
+                    <div class="d-grid gap-2">
+                        <a asp-page="/Orden/Index" class="btn btn-neon w-100">
+                            <i class="fa-solid fa-clipboard-check"></i> Ver La Orden (@unidadesOrden items)
+                        </a>
+                        <a asp-page="/ProcesoPedido/Index" class="btn btn-ghost w-100 position-relative">
+                            <i class="fa-solid fa-bell"></i> Proceso del Pedido
+                            @if (notificacionesSinLeer > 0)
+                            {
+                                <span class="cart-count-badge ms-1">@notificacionesSinLeer</span>
+                            }
+                        </a>
+                    </div>
                 </div>
             </div>
 
@@ -134,7 +156,10 @@
                     </div>
                     @if (!autenticado)
                     {
-                        <a asp-page="/Account/Login" class="small"><i class="fa-solid fa-user me-1"></i>Mi cuenta</a>
+                        <div class="d-flex gap-3">
+                            <a asp-page="/Account/Register" class="small"><i class="fa-solid fa-user-plus me-1"></i>Crear usuario</a>
+                            <a asp-page="/Account/Login" class="small"><i class="fa-solid fa-user me-1"></i>Ingresar</a>
+                        </div>
                     }
                 </div>
                 <p class="fight-menu__quote mb-0">"Granos seleccionados del Huila, Nariño y Quindío directos a tu taza."</p>
@@ -158,6 +183,14 @@
                 <a asp-page="/CafeGrano/Index" class="btn btn-ghost d-none d-xl-inline-flex">
                     <i class="fa-solid fa-bag-shopping"></i><span>Café-Grano</span>
                 </a>
+                <a asp-page="/ProcesoPedido/Index" class="btn btn-ghost position-relative" title="Proceso del pedido y notificaciones">
+                    <i class="fa-solid fa-bell"></i>
+                    <span class="d-none d-md-inline">Proceso Pedido</span>
+                    @if (notificacionesSinLeer > 0)
+                    {
+                        <span class="cart-count-badge">@notificacionesSinLeer</span>
+                    }
+                </a>
                 <a asp-page="/Orden/Index" class="btn btn-accent position-relative" aria-label="Ir a La Orden">
                     <i class="fa-solid fa-receipt"></i>
                     <span class="d-none d-sm-inline">La Orden</span>
@@ -171,7 +204,7 @@
                     <div class="user-chip">
                         <span class="user-chip__avatar">CL</span>
                         <span class="user-chip__text">
-                            <strong>@(User.Identity?.Name ?? "cliente")</strong>
+                            <strong>@(User.FindFirstValue("NombreCompleto") ?? User.Identity?.Name ?? "cliente")</strong>
                             <small>Comprador</small>
                         </span>
                     </div>
@@ -183,6 +216,9 @@
                 }
                 else
                 {
+                    <a asp-page="/Account/Register" class="btn btn-ghost d-none d-lg-inline-flex">
+                        <i class="fa-solid fa-user-plus"></i><span>Crear usuario</span>
+                    </a>
                     <a asp-page="/Account/Login" class="btn btn-ghost">
                         <i class="fa-solid fa-user"></i>
                         <span class="d-none d-sm-inline">Ingresar</span>
@@ -218,6 +254,8 @@
             </span>
         </footer>
     </div>
+
+    @await RenderSectionAsync("Modals", required: false)
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

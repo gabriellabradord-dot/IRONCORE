@@ -2,7 +2,7 @@
 @model CafeC.Pages.Account.RegisterModel
 @{
     Layout = null;
-    ViewData["Title"] = "Crear cuenta";
+    ViewData["Title"] = "Crear usuario";
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -10,23 +10,23 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#120d09" />
-    <title>Crear cuenta · CAFÉCORE</title>
+    <title>Crear usuario · CAFÉCORE</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" referrerpolicy="no-referrer" />
     <style>
-        :root { --bg:#120d09; --text:#f5f0e6; --muted:#c7b8a5; --glass:rgba(24,17,12,.78); --glass-border:rgba(212,160,23,.2); --input-bg:rgba(255,255,255,.06); --input-border:rgba(255,255,255,.16); --radius:10px; --ease:all .3s ease; }
+        :root { --bg:#120d09; --text:#f5f0e6; --muted:#c7b8a5; --glass:rgba(24,17,12,.82); --glass-border:rgba(212,160,23,.24); --input-bg:rgba(255,255,255,.06); --input-border:rgba(255,255,255,.16); --radius:10px; --ease:all .3s ease; }
         *,*::before,*::after{box-sizing:border-box} html,body{height:100%;margin:0}
         body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--text);background:var(--bg);overflow-x:hidden}
-        .scene{position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px;isolation:isolate}
-        .scene__bg{position:absolute;inset:0;z-index:-2;background:url('https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1600&q=80') center/cover no-repeat;filter:saturate(.8) contrast(1.05) brightness(.38);transform:scale(1.02)}
-        .scene__bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(18,13,9,.2) 0%,rgba(18,13,9,.7) 70%,rgba(18,13,9,.9) 100%),linear-gradient(180deg,rgba(18,13,9,.3),rgba(18,13,9,.75))}
-        .mac-window{width:min(480px,100%);background:var(--glass);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid var(--glass-border);border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden}
-        .mac-body{padding:28px 32px 32px}
+        .scene{position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:36px 20px;isolation:isolate}
+        .scene__bg{position:absolute;inset:0;z-index:-2;background:url('https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1600&q=80') center/cover no-repeat;filter:saturate(.8) contrast(1.05) brightness(.36);transform:scale(1.02)}
+        .scene__bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(18,13,9,.2) 0%,rgba(18,13,9,.72) 70%,rgba(18,13,9,.92) 100%),linear-gradient(180deg,rgba(18,13,9,.3),rgba(18,13,9,.78))}
+        .mac-window{width:min(490px,100%);background:var(--glass);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid var(--glass-border);border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.65);overflow:hidden}
+        .mac-body{padding:28px 32px 30px}
         .login-head h1{margin:0 0 6px;font-size:1.55rem;font-weight:700;color:#fff}
-        .login-head p{margin:0 0 22px;color:var(--muted);font-size:.9rem;line-height:1.5}
-        .field{margin-bottom:15px}
+        .login-head p{margin:0 0 20px;color:var(--muted);font-size:.9rem;line-height:1.5}
+        .field{margin-bottom:14px}
         .field label{display:block;margin-bottom:6px;font-size:.8rem;font-weight:600;color:#e5ddd0}
         .field input{width:100%;padding:11px 14px;font:inherit;font-size:.93rem;color:#fff;background:var(--input-bg);border:1px solid var(--input-border);border-radius:var(--radius);outline:none;transition:var(--ease)}
         .field input:focus{border-color:rgba(212,160,23,.7);background:rgba(255,255,255,.09)}
@@ -36,53 +36,59 @@
         .validation-summary-errors ul{margin:0;padding-left:18px}
         .btn-login{width:100%;margin-top:8px;padding:13px 18px;border:0;border-radius:var(--radius);font:inherit;font-size:.94rem;font-weight:700;color:#120d09;cursor:pointer;background:linear-gradient(180deg,#f0c14b,#d4a017);transition:var(--ease)}
         .btn-login:hover{filter:brightness(1.08);transform:translateY(-1px)}
-        .login-footer{margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.82rem;color:var(--muted)}
-        .login-footer a{color:#f0c14b;text-decoration:none} .login-footer a:hover{color:#fff}
+        .login-footer{margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.84rem;color:var(--muted)}
+        .login-footer a{color:#f0c14b;text-decoration:none;font-weight:600} .login-footer a:hover{color:#fff}
     </style>
 </head>
 <body>
     <main class="scene">
         <div class="scene__bg"></div>
 
-        <section class="mac-window" aria-label="Registro de cliente">
+        <section class="mac-window" aria-label="Crear usuario">
             <div class="mac-body">
                 <div class="login-head">
-                    <h1>Crear cuenta de cliente</h1>
-                    <p>Regístrate en la cafetería virtual para hacer pedidos más rápido y llevar historial de tus compras.</p>
+                    <h1><i class="fa-solid fa-user-plus me-2" style="color:#f0c14b;"></i>Crear usuario</h1>
+                    <p>Regístrate para hacer pedidos, recibir notificaciones en tiempo real de tu orden y descargar tu comprobante.</p>
                 </div>
 
                 <form method="post">
                     <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
 
                     <div class="field">
-                        <label asp-for="Input.NombreCompleto">Nombre completo</label>
+                        <label asp-for="Input.NombreCompleto">Nombre completo *</label>
                         <input asp-for="Input.NombreCompleto" placeholder="Ej. Valentina Morales" />
                         <span asp-validation-for="Input.NombreCompleto" class="field-validation"></span>
                     </div>
 
                     <div class="field">
-                        <label asp-for="Input.Usuario">Usuario</label>
-                        <input asp-for="Input.Usuario" autocomplete="username" placeholder="Ej. valentina" />
-                        <span asp-validation-for="Input.Usuario" class="field-validation"></span>
-                    </div>
-
-                    <div class="field">
-                        <label asp-for="Input.Email">Correo electrónico (opcional)</label>
-                        <input asp-for="Input.Email" type="email" autocomplete="email" placeholder="valentina@ejemplo.co" />
+                        <label asp-for="Input.Email">Correo electrónico *</label>
+                        <input asp-for="Input.Email" type="email" autocomplete="email" placeholder="valentina@correo-demo.test" />
                         <span asp-validation-for="Input.Email" class="field-validation"></span>
                     </div>
 
                     <div class="field">
-                        <label asp-for="Input.Contrasena">Contraseña</label>
-                        <input asp-for="Input.Contrasena" autocomplete="new-password" placeholder="Mínimo 4 caracteres" />
+                        <label asp-for="Input.Usuario">Nombre de usuario (opcional)</label>
+                        <input asp-for="Input.Usuario" autocomplete="username" placeholder="Ej. valentina (se genera si lo dejas vacío)" />
+                        <span asp-validation-for="Input.Usuario" class="field-validation"></span>
+                    </div>
+
+                    <div class="field">
+                        <label asp-for="Input.Contrasena">Contraseña * (mínimo 6 caracteres)</label>
+                        <input asp-for="Input.Contrasena" type="password" autocomplete="new-password" placeholder="••••••••" />
                         <span asp-validation-for="Input.Contrasena" class="field-validation"></span>
                     </div>
 
-                    <button type="submit" class="btn-login">Registrarme</button>
+                    <div class="field">
+                        <label asp-for="Input.ConfirmarContrasena">Confirmar contraseña *</label>
+                        <input asp-for="Input.ConfirmarContrasena" type="password" autocomplete="new-password" placeholder="••••••••" />
+                        <span asp-validation-for="Input.ConfirmarContrasena" class="field-validation"></span>
+                    </div>
+
+                    <button type="submit" class="btn-login">Crear usuario e ingresar</button>
                 </form>
 
                 <div class="login-footer">
-                    <a asp-page="/Tienda/Index">← Ir al catálogo</a>
+                    <a asp-page="/Index">← Ir a la cafetería</a>
                     <a asp-page="/Account/Login">Ya tengo cuenta · Iniciar sesión</a>
                 </div>
             </div>

@@ -20,10 +20,9 @@
             --bg: #120d09;
             --text: #f5f0e6;
             --muted: #c7b8a5;
-            --coffee: #8b5e34;
             --gold: #d4a017;
-            --glass: rgba(24, 17, 12, 0.78);
-            --glass-border: rgba(212, 160, 23, 0.2);
+            --glass: rgba(24, 17, 12, 0.82);
+            --glass-border: rgba(212, 160, 23, 0.24);
             --input-bg: rgba(255, 255, 255, 0.06);
             --input-border: rgba(255, 255, 255, 0.16);
             --radius: 10px;
@@ -49,15 +48,15 @@
         .scene__bg {
             position: absolute; inset: 0; z-index: -2;
             background: url('https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1600&q=80') center/cover no-repeat;
-            filter: saturate(0.8) contrast(1.05) brightness(0.38);
+            filter: saturate(0.8) contrast(1.05) brightness(0.36);
             transform: scale(1.02);
         }
         .scene__bg::after {
             content: "";
             position: absolute; inset: 0;
             background:
-                radial-gradient(ellipse at center, rgba(18,13,9,.2) 0%, rgba(18,13,9,.7) 70%, rgba(18,13,9,.9) 100%),
-                linear-gradient(180deg, rgba(18,13,9,.3), rgba(18,13,9,.75));
+                radial-gradient(ellipse at center, rgba(18,13,9,.2) 0%, rgba(18,13,9,.72) 70%, rgba(18,13,9,.92) 100%),
+                linear-gradient(180deg, rgba(18,13,9,.3), rgba(18,13,9,.78));
         }
         .scene__title {
             position: absolute; top: clamp(20px, 5vw, 48px); left: 0; right: 0; text-align: center;
@@ -86,7 +85,7 @@
             -webkit-backdrop-filter: blur(22px);
             border: 1px solid var(--glass-border);
             border-radius: 14px;
-            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65);
             overflow: hidden;
         }
         .mac-body { padding: 30px 32px 32px; }
@@ -121,18 +120,12 @@
             background: linear-gradient(180deg, #f0c14b, #d4a017); transition: var(--ease);
         }
         .btn-login:hover { filter: brightness(1.08); transform: translateY(-1px); }
-        .login-hint {
-            margin-top: 18px; padding: 12px 14px; border-radius: 8px;
-            background: rgba(212,160,23,.09); border: 1px solid rgba(212,160,23,.22);
-            font-size: .77rem; color: #e2d5c1; line-height: 1.55;
-        }
-        .login-hint strong { color: #f0c14b; }
         .login-footer {
-            margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.1);
+            margin-top: 22px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.1);
             display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-            font-size: .82rem; color: var(--muted);
+            font-size: .84rem; color: var(--muted);
         }
-        .login-footer a { color: #f0c14b; text-decoration: none; }
+        .login-footer a { color: #f0c14b; text-decoration: none; font-weight: 600; }
         .login-footer a:hover { color: #fff; }
     </style>
 </head>
@@ -141,52 +134,47 @@
         <div class="scene__bg"></div>
         <div class="scene__title" aria-hidden="true">
             <span>CAFÉCORE</span>
-            <small>CAFÉ DE ORIGEN · TIENDA VIRTUAL</small>
+            <small>ACCESO SEGURO · CAFETERÍA VIRTUAL</small>
         </div>
 
         <section class="mac-window" aria-label="Inicio de sesión">
             <div class="mac-body">
                 <div class="brand">
                     <span class="brand__mark" aria-hidden="true">
-                        <i class="fa-solid fa-mug-hot"></i>
+                        <i class="fa-solid fa-shield-halved"></i>
                     </span>
                     <div class="brand__text">
                         <strong>CAFÉCORE</strong>
-                        <span>Cafetería Virtual Colombiana</span>
+                        <span>Autenticación Protegida</span>
                     </div>
                 </div>
 
                 <div class="login-head">
                     <h1>Iniciar sesión</h1>
-                    <p>Ingresa como cliente o administrador para gestionar tus pedidos y el catálogo.</p>
+                    <p>Ingresa con tu correo electrónico registrado y tu contraseña.</p>
                 </div>
 
                 <form method="post">
                     <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
 
                     <div class="field">
-                        <label asp-for="Input.Usuario">Usuario</label>
-                        <input asp-for="Input.Usuario" autocomplete="username" placeholder="admin o camila" />
+                        <label asp-for="Input.Usuario">Correo electrónico o usuario</label>
+                        <input asp-for="Input.Usuario" autocomplete="username" placeholder="correo@ejemplo.com" />
                         <span asp-validation-for="Input.Usuario" class="field-validation"></span>
                     </div>
 
                     <div class="field">
                         <label asp-for="Input.Contrasena">Contraseña</label>
-                        <input asp-for="Input.Contrasena" autocomplete="current-password" placeholder="•••••" />
+                        <input asp-for="Input.Contrasena" type="password" autocomplete="current-password" placeholder="••••••••••" />
                         <span asp-validation-for="Input.Contrasena" class="field-validation"></span>
                     </div>
 
-                    <button type="submit" class="btn-login">Entrar a la cafetería</button>
+                    <button type="submit" class="btn-login"><i class="fa-solid fa-right-to-bracket"></i> Iniciar sesión</button>
                 </form>
 
-                <div class="login-hint">
-                    <strong>Cuentas demo en SQLite:</strong><br />
-                    Admin: <strong>admin</strong> / <strong>12345</strong> · Cliente: <strong>camila</strong> / <strong>12345</strong>
-                </div>
-
                 <div class="login-footer">
-                    <a asp-page="/Tienda/Index">← Volver al catálogo</a>
-                    <a asp-page="/Account/Register">Crear cuenta de cliente</a>
+                    <a asp-page="/Index">← Ir a la cafetería</a>
+                    <a asp-page="/Account/Register"><i class="fa-solid fa-user-plus"></i> Crear usuario</a>
                 </div>
             </div>
         </section>

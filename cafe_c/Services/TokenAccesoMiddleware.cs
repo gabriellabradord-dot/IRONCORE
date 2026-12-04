@@ -5,11 +5,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CafeC.Services;
 
-
-
-
-
-
+/// <summary>
+/// Valida cada petición entrante contra TokensAcceso verificando la diferenciación en BD:
+/// el Administrador requiere TipoCredencial = 'ADMIN_PRIVILEGIADO' y ClaveFirma válida;
+/// el Cliente normal usa TipoCredencial = 'CLIENTE_TIENDA'.
+/// </summary>
 public sealed class TokenAccesoMiddleware
 {
     public const string TokenCookieName = "CafeCore.Token";
@@ -37,17 +37,20 @@ public sealed class TokenAccesoMiddleware
                     (t.Usuario == null || t.Usuario.Activo) &&
                     (t.FechaExpiracion == null || t.FechaExpiracion > ahora));
 
-            if (registroToken is not null)
+            if (registroToken is not null && EsCredencialCoherente(registroToken))
             {
-                var nombreUsuario = registroToken.Usuario?.NombreUsuario ?? "usuario";
+                var nombreUsuario = registroToken.Usuario?.Email ?? registroToken.Usuario?.NombreUsuario ?? "usuario";
                 var nombreCompleto = registroToken.Usuario?.NombreCompleto ?? nombreUsuario;
 
                 var claims = new List<Claim>
                 {
                     new(ClaimTypes.NameIdentifier, registroToken.UsuarioId.ToString()),
                     new(ClaimTypes.Name, nombreUsuario),
+                    new(ClaimTypes.Email, registroToken.Usuario?.Email ?? string.Empty),
                     new("NombreCompleto", nombreCompleto),
                     new("TokenAcceso", registroToken.Token),
+                    new("TipoCredencial", registroToken.TipoCredencial),
+                    new("Permisos", registroToken.PermisosAsignados),
                     new(ClaimTypes.Role, registroToken.Rol.ToString())
                 };
 
@@ -67,7 +70,6 @@ public sealed class TokenAccesoMiddleware
             }
         }
 
-        
         if (context.Request.Path.StartsWithSegments("/api/admin"))
         {
             if (context.User.Identity?.IsAuthenticated != true)
@@ -80,18 +82,31 @@ public sealed class TokenAccesoMiddleware
                 return;
             }
 
-            if (!context.User.IsInRole(nameof(RolUsuario.Administrador)))
+            if (!context.User.IsInRole(nameof(RolUsuario.Administrador)) ||
+                context.User.FindFirstValue("TipoCredencial") != TokenAcceso.CredencialAdmin)
             {
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
                 await context.Response.WriteAsJsonAsync(new
                 {
-                    error = "Acceso denegado. El token recibido no tiene permisos de Administrador."
+                    error = "Acceso denegado. Se requiere credencial ADMIN_PRIVILEGIADO."
                 });
                 return;
             }
         }
 
         await _next(context);
+    }
+
+    private static bool EsCredencialCoherente(TokenAcceso token)
+    {
+        if (token.Rol == RolUsuario.Administrador)
+        {
+            return token.TipoCredencial == TokenAcceso.CredencialAdmin &&
+                   !string.IsNullOrWhiteSpace(token.ClaveFirma);
+        }
+
+        return token.TipoCredencial == TokenAcceso.CredencialCliente &&
+               token.ClaveFirma is null;
     }
 
     private static (string? Token, bool VinoPorQuery) ExtraerToken(HttpRequest request)

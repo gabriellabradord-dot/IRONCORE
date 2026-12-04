@@ -64,7 +64,6 @@ public class IndexModel : PageModel
         [StringLength(120, ErrorMessage = "La petición especial no puede superar los 120 caracteres.")]
         public string? PeticionEspecial { get; set; }
 
-        
         public string? TarjetaNumero { get; set; }
         public string? TarjetaTitular { get; set; }
         public string? TarjetaVencimiento { get; set; }
@@ -119,7 +118,7 @@ public class IndexModel : PageModel
 
         if (TotalUnidades == 0)
         {
-            TempData["Error"] = "Tu orden está vacía. Elige algo de panadería, bebidas o café-grano.";
+            TempData["Error"] = "Tu orden está vacía. Elige productos de panadería, bebidas o café-grano.";
             return RedirectToPage();
         }
 
@@ -137,7 +136,7 @@ public class IndexModel : PageModel
                 || string.IsNullOrWhiteSpace(Checkout.TarjetaVencimiento)
                 || string.IsNullOrWhiteSpace(Checkout.TarjetaCvv))
             {
-                ModelState.AddModelError(string.Empty, "Completa los datos ficticios de la tarjeta o usa «Generar ejemplo».");
+                ModelState.AddModelError(string.Empty, "Completa los datos ficticios de la tarjeta o presiona «Generar ejemplo».");
                 return Page();
             }
         }
@@ -149,31 +148,39 @@ public class IndexModel : PageModel
             .Where(p => ids.Contains(p.Id))
             .ToDictionaryAsync(p => p.Id);
 
-        var detalles = new List<DetallePedido>();
+        // Validar disponibilidad total agrupada por ProductoId antes de descontar stock
+        foreach (var grupo in items.GroupBy(i => i.ProductoId))
+        {
+            var cantidadTotalRequerida = grupo.Sum(x => x.Cantidad);
+            if (!productosDb.TryGetValue(grupo.Key, out var prod)
+                || !prod.Disponible
+                || (prod.Categoria != null && !prod.Categoria.Activa))
+            {
+                ModelState.AddModelError(string.Empty, $"El item «{grupo.First().Nombre}» ya no está disponible.");
+                return Page();
+            }
+
+            if (prod.Stock < cantidadTotalRequerida)
+            {
+                ModelState.AddModelError(string.Empty,
+                    $"Stock insuficiente para «{prod.Nombre}». Disponible: {prod.Stock} unidades.");
+                return Page();
+            }
+        }
+
+        var detallesPedido = new List<DetallePedido>();
+        var detallesOrdenCliente = new List<DetalleOrdenCliente>();
         decimal subtotalPanaderia = 0m;
         decimal subtotalBebidas = 0m;
         decimal subtotalGrano = 0m;
 
         foreach (var item in items)
         {
-            if (!productosDb.TryGetValue(item.ProductoId, out var producto)
-                || !producto.Disponible
-                || (producto.Categoria != null && !producto.Categoria.Activa))
-            {
-                ModelState.AddModelError(string.Empty, $"El item «{item.Nombre}» ya no está disponible.");
-                return Page();
-            }
-
-            if (producto.Stock < item.Cantidad)
-            {
-                ModelState.AddModelError(string.Empty,
-                    $"Stock insuficiente para «{producto.Nombre}». Disponible: {producto.Stock} unidades.");
-                return Page();
-            }
-
+            var producto = productosDb[item.ProductoId];
             producto.Stock -= item.Cantidad;
 
-            switch (item.Seccion.ToLowerInvariant())
+            var seccionNorm = item.Seccion.ToLowerInvariant();
+            switch (seccionNorm)
             {
                 case "panaderia":
                     subtotalPanaderia += item.SubtotalCop;
@@ -182,15 +189,29 @@ public class IndexModel : PageModel
                     subtotalGrano += item.SubtotalCop;
                     break;
                 default:
+                    seccionNorm = "bebidas";
                     subtotalBebidas += item.SubtotalCop;
                     break;
             }
 
-            detalles.Add(new DetallePedido
+            var nombreLimpio = TextoNormalizador.NormalizarMinusculasSinEspeciales(producto.Nombre);
+
+            detallesOrdenCliente.Add(new DetalleOrdenCliente
             {
                 ProductoId = producto.Id,
-                Seccion = item.Seccion.ToLowerInvariant(),
-                NombreProducto = TextoNormalizador.NormalizarMinusculasSinEspeciales(producto.Nombre),
+                Seccion = seccionNorm,
+                NombreProducto = nombreLimpio,
+                Configuracion = item.Configuracion,
+                ComentarioItem = item.ComentarioItem,
+                PrecioUnitarioCop = item.PrecioUnitarioCop,
+                Cantidad = item.Cantidad
+            });
+
+            detallesPedido.Add(new DetallePedido
+            {
+                ProductoId = producto.Id,
+                Seccion = seccionNorm,
+                NombreProducto = nombreLimpio,
                 Configuracion = item.Configuracion,
                 ComentarioItem = item.ComentarioItem,
                 PrecioUnitarioCop = item.PrecioUnitarioCop,
@@ -200,7 +221,50 @@ public class IndexModel : PageModel
 
         var subtotal = subtotalPanaderia + subtotalBebidas + subtotalGrano;
         var impuesto = Math.Round(subtotal * CarritoService.TasaImpuesto, 0, MidpointRounding.AwayFromZero);
+        var totalFinal = subtotal + impuesto;
 
+        int? usuarioId = null;
+        if (int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var uid)
+            && await _db.Usuarios.AnyAsync(u => u.Id == uid))
+        {
+            usuarioId = uid;
+        }
+
+        // 1. Confirmar primero la fila en OrdenesCliente (tabla de orden del cliente)
+        var claveSesion = _orden.ObtenerClaveSesionOrden();
+        var ordenCliente = await _db.OrdenesCliente
+            .Include(o => o.Detalles)
+            .FirstOrDefaultAsync(o => o.ClaveSesion == claveSesion && o.EstadoOrden == "EnArmado");
+
+        if (ordenCliente is null)
+        {
+            ordenCliente = new OrdenCliente
+            {
+                ClaveSesion = claveSesion,
+                UsuarioId = usuarioId,
+                Detalles = detallesOrdenCliente
+            };
+            _db.OrdenesCliente.Add(ordenCliente);
+        }
+        else
+        {
+            ordenCliente.UsuarioId = usuarioId ?? ordenCliente.UsuarioId;
+            _db.DetallesOrdenCliente.RemoveRange(ordenCliente.Detalles);
+            ordenCliente.Detalles = detallesOrdenCliente;
+        }
+
+        ordenCliente.EstadoOrden = "Confirmada";
+        ordenCliente.SubtotalPanaderiaCop = subtotalPanaderia;
+        ordenCliente.SubtotalBebidasCop = subtotalBebidas;
+        ordenCliente.SubtotalCafeGranoCop = subtotalGrano;
+        ordenCliente.ImpuestoCop = impuesto;
+        ordenCliente.TotalCop = totalFinal;
+        ordenCliente.FechaActualizacion = DateTime.Now;
+        ordenCliente.FechaConfirmacion = DateTime.Now;
+
+        await _db.SaveChangesAsync();
+
+        // 2. Solo al quedar confirmada OrdenesCliente, se conecta y crea el registro en Pedidos (pedidos pendientes)
         var numeroLlegada = (await _db.Pedidos.MaxAsync(p => (int?)p.NumeroLlegada) ?? 0) + 1;
 
         string codigo;
@@ -210,15 +274,15 @@ public class IndexModel : PageModel
             codigo = $"CF-{DateTime.Now:yyyyMMdd}-{sufijo}";
         } while (await _db.Pedidos.AnyAsync(p => p.Codigo == codigo));
 
-        int? usuarioId = null;
-        if (int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var uid)
-            && await _db.Usuarios.AnyAsync(u => u.Id == uid))
-        {
-            usuarioId = uid;
-        }
+        var peticionLimpia = string.IsNullOrWhiteSpace(Checkout.PeticionEspecial)
+            ? null
+            : (Checkout.PeticionEspecial.Trim().Length > 120
+                ? Checkout.PeticionEspecial.Trim()[..120]
+                : Checkout.PeticionEspecial.Trim());
 
         var pedido = new Pedido
         {
+            OrdenClienteId = ordenCliente.Id,
             NumeroLlegada = numeroLlegada,
             Codigo = codigo,
             UsuarioId = usuarioId,
@@ -231,23 +295,23 @@ public class IndexModel : PageModel
             MetodoPago = esPagoTarjeta ? MetodoPago.Tarjeta : MetodoPago.Efectivo,
             EstadoPago = esPagoTarjeta ? "pago" : "pago-contra-entrega",
             PagoConfirmado = esPagoTarjeta,
-            PeticionEspecial = string.IsNullOrWhiteSpace(Checkout.PeticionEspecial)
-                ? null
-                : Checkout.PeticionEspecial.Trim(),
+            PeticionEspecial = peticionLimpia,
             Estado = EstadoPedido.Pendiente,
             SubtotalPanaderiaCop = subtotalPanaderia,
             SubtotalBebidasCop = subtotalBebidas,
             SubtotalCafeGranoCop = subtotalGrano,
             ImpuestoCop = impuesto,
-            TotalCop = subtotal + impuesto,
+            TotalCop = totalFinal,
             FechaCreacion = DateTime.Now,
-            Detalles = detalles
+            Detalles = detallesPedido
         };
 
         _db.Pedidos.Add(pedido);
         await _db.SaveChangesAsync();
 
-        _orden.Vaciar();
+        _orden.RegistrarPedidoDelCliente(pedido.Codigo);
+        _orden.Vaciar(limpiarBorradorBd: false);
+        _orden.ReiniciarClaveSesionOrden();
 
         return RedirectToPage("/Orden/Confirmacion", new { codigo = pedido.Codigo });
     }
